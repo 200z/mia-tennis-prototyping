@@ -3,113 +3,425 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Tennis Feel Prototype v0.4</title>
+<title>Tennis Feel Prototype v0.5</title>
 <style>
-    :root { --glass: rgba(12, 20, 36, .62); --edge: rgba(255, 255, 255, .12); --accent: #d4ec2c; --accent2: #ffb627; }
-    html, body { margin: 0; height: 100%; background: #0a1222; color: #eef2f7; overflow: hidden;
-        font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-        touch-action: none; user-select: none; -webkit-user-select: none; }
+    :root {
+        --glass: rgba(10, 17, 30, .72);
+        --glass-strong: rgba(11, 18, 32, .88);
+        --edge: rgba(255, 255, 255, .13);
+        --edge-hi: rgba(255, 255, 255, .24);
+        --accent: #d8f232;
+        --accent-deep: #9eb812;
+        --accent2: #ffb627;
+        --flat: #4cd4ff;
+        --text: #f2f5fa;
+        --muted: rgba(226, 234, 248, .66);
+        --shadow: 0 14px 36px rgba(0, 0, 0, .44);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0; height: 100%; background: #070e1c; color: var(--text); overflow: hidden;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+        -webkit-font-smoothing: antialiased;
+        touch-action: none; user-select: none; -webkit-user-select: none;
+    }
     #c { display: block; width: 100vw; height: 100vh; }
-    .box { position: fixed; background: var(--glass); border: 1px solid var(--edge); border-radius: 14px; padding: 10px 14px; font-size: 13px;
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0, 0, 0, .35); }
-    #hud { left: 12px; top: 56px; line-height: 1.55; pointer-events: none; min-width: 200px; padding: 0; overflow: hidden; }
-    #hud .hd { background: linear-gradient(90deg, #1565c0, #283593); padding: 6px 14px; font-weight: 700; font-size: 12px; letter-spacing: 1px; display: flex; justify-content: space-between; }
-    #hud .sc { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 6px 14px 2px; font-size: 13px; }
-    #hud .sc b { font-size: 30px; font-variant-numeric: tabular-nums; color: #fff; }
-    #hud .sc .me { color: #64b5f6; } #hud .sc .ai { color: #ef9a9a; }
-    #hud .rows { padding: 6px 14px 10px; display: grid; grid-template-columns: auto auto; column-gap: 14px; font-size: 12px; opacity: .92; }
-    #hud .rows span:nth-child(even) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Title state: cleanly fade in-game chrome so the start screen looks like a polished broadcast title card */
+    body.state-title #hud,
+    body.state-title #meters,
+    body.state-title #help,
+    body.state-title #panel {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+    }
+    body.state-title #meters { transform: translate(-50%, 10px); }
+
+    .box {
+        position: fixed; background: var(--glass); border: 1px solid var(--edge); border-radius: 14px;
+        padding: 10px 14px; font-size: 13px;
+        backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .07);
+        transition: opacity .28s ease, transform .28s ease;
+    }
+
+    /* Broadcast TV-style Scoreboard HUD */
+    #hud {
+        left: 14px; top: 58px; line-height: 1.5; pointer-events: none; min-width: 224px; padding: 0; overflow: hidden;
+        border-radius: 14px;
+    }
+    #hud .hd {
+        background: linear-gradient(100deg, rgba(24, 92, 184, .92), rgba(16, 46, 108, .92));
+        padding: 7px 13px; font-weight: 800; font-size: 11px; letter-spacing: .8px; text-transform: uppercase;
+        display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, .12);
+    }
+    #hud .liveBadge {
+        display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; letter-spacing: .8px;
+        padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .28);
+    }
+    #hud .liveDot {
+        width: 6px; height: 6px; border-radius: 50%; background: #5dff8a;
+        box-shadow: 0 0 8px #5dff8a; animation: pulseDot 1.6s ease-in-out infinite;
+    }
+    #hud .liveBadge.paused .liveDot { background: #ffc84a; box-shadow: 0 0 6px #ffc84a; animation: none; }
+    @keyframes pulseDot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.8); } }
+
+    #hud .sc {
+        display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px;
+        padding: 10px 14px 8px; background: rgba(255, 255, 255, .03);
+        border-bottom: 1px solid rgba(255, 255, 255, .07);
+    }
+    #hud .sc .side { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    #hud .sc .tag { font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; opacity: .9; }
+    #hud .sc .me .tag { color: #7cc4ff; }
+    #hud .sc .ai .tag { color: #ff9c9c; }
+    #hud .sc b {
+        font-size: 28px; line-height: 1.05; font-weight: 900; font-variant-numeric: tabular-nums;
+        color: #fff; text-shadow: 0 2px 10px rgba(0, 0, 0, .4);
+    }
+    #hud .sc .vs { font-size: 14px; font-weight: 800; opacity: .35; }
+    #hud .rallyPill {
+        margin: 6px 12px 2px; padding: 4px 10px; border-radius: 8px;
+        background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .08);
+        display: flex; justify-content: space-between; align-items: center; font-size: 11px;
+    }
+    #hud .rallyPill.hot {
+        background: linear-gradient(90deg, rgba(255, 178, 36, .22), rgba(216, 242, 50, .16));
+        border-color: rgba(255, 200, 65, .42); color: #ffe680;
+    }
+    #hud .rows {
+        padding: 8px 13px 10px; display: grid; grid-template-columns: auto auto;
+        column-gap: 14px; row-gap: 3px; font-size: 12px; color: var(--muted);
+    }
+    #hud .rows span:nth-child(even) { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; color: #eef3fb; }
     #hud b { color: var(--accent); }
-    #help { left: 12px; bottom: 12px; line-height: 1.65; max-width: 290px; font-size: 12px; opacity: .9; }
-    #help b { color: var(--accent); }
-    kbd { display: inline-block; min-width: 16px; padding: 0 5px; border-radius: 4px; background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .25);
-        border-bottom-width: 2px; font: 700 11px/16px system-ui, sans-serif; text-align: center; color: #fff; }
-    #msg { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); font-size: 34px; font-weight: 900; letter-spacing: 1px;
-        text-align: center; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 22px currentColor; pointer-events: none; transition: opacity .5s; white-space: nowrap; }
-    #msg small { display: block; font-size: 15px; font-weight: 600; margin-top: 6px; letter-spacing: 0; text-shadow: 0 2px 6px #000; color: #fff; opacity: .9; }
-    #meters { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(500px, 70vw); pointer-events: none; font-size: 11px;
-        background: var(--glass); border: 1px solid var(--edge); border-radius: 14px; padding: 8px 14px 4px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
-    .bar { position: relative; height: 12px; background: rgba(255, 255, 255, .08); border-radius: 6px; overflow: hidden; margin: 4px 0 8px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, .5); }
-    #perfectZone { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, #7dff9e, #2ecc71); box-shadow: 0 0 10px #2ecc71; }
-    #okZoneL, #okZoneR { position: absolute; top: 0; bottom: 0; background: rgba(255, 196, 60, .22); }
-    #okZoneL { background: linear-gradient(90deg, rgba(255, 90, 80, .25), rgba(255, 196, 60, .3)); }
-    #okZoneR { background: linear-gradient(90deg, rgba(255, 196, 60, .3), rgba(255, 90, 80, .25)); }
-    #timingMark { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #fff; border-radius: 2px; box-shadow: 0 0 8px #fff, 0 0 2px #000; display: none; transition: left .12s; }
-    #powerFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 6px; background: linear-gradient(90deg, #4cd97b, #ffd34d 60%, #ff5a4d); box-shadow: 0 0 10px rgba(255, 211, 77, .6); }
-    .lbl { display: flex; justify-content: space-between; opacity: .8; letter-spacing: .3px; }
-    #panel { right: 12px; top: 12px; width: 260px; max-height: calc(100vh - 44px); overflow: auto; }
-    #panel h3 { margin: 0; font-size: 13px; cursor: pointer; letter-spacing: .5px; }
+
+    /* Compact Controls Legend */
+    #help {
+        left: 14px; bottom: 14px; line-height: 1.65; max-width: 286px; font-size: 11.5px; color: var(--muted);
+        padding: 10px 13px;
+    }
+    #help b { color: var(--accent); font-weight: 700; }
+    #help .hTitle {
+        font-size: 11px; letter-spacing: .7px; text-transform: uppercase; color: #fff;
+        margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;
+    }
+    #help .hTitle span { font-size: 10px; opacity: .55; font-weight: 500; text-transform: none; letter-spacing: 0; }
+    kbd {
+        display: inline-block; min-width: 18px; padding: 0 5px; margin: 0 1px; border-radius: 5px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .08));
+        border: 1px solid rgba(255, 255, 255, .24); border-bottom-width: 2px;
+        font: 700 10.5px/17px ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; color: #fff;
+    }
+
+    /* Floating Shot Callout */
+    #msg {
+        position: fixed; left: 50%; top: 12.5%; transform: translateX(-50%) scale(1);
+        font-size: 34px; font-weight: 900; letter-spacing: .8px; text-align: center;
+        text-shadow: 0 4px 14px rgba(0, 0, 0, .55), 0 0 24px currentColor;
+        pointer-events: none; transition: opacity .38s ease, transform .22s cubic-bezier(.22, 1.25, .36, 1);
+        white-space: nowrap; z-index: 6;
+    }
+    #msg.pop { animation: msgPop .26s cubic-bezier(.2, 1.35, .35, 1); }
+    @keyframes msgPop {
+        0% { transform: translateX(-50%) translateY(10px) scale(.84); }
+        100% { transform: translateX(-50%) translateY(0) scale(1); }
+    }
+    #msg small {
+        display: flex; justify-content: center; flex-wrap: wrap; gap: 5px;
+        font-size: 12px; font-weight: 700; margin-top: 7px; letter-spacing: .2px;
+        text-shadow: none; color: #f2f6ff; opacity: 1;
+    }
+    #msg .chip {
+        display: inline-block; padding: 3px 9px; border-radius: 999px;
+        background: rgba(8, 14, 26, .74); border: 1px solid rgba(255, 255, 255, .16);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+        box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+    }
+
+    /* Bottom Timing & Power Instrument Cluster */
+    #meters {
+        position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%);
+        width: min(468px, 68vw); pointer-events: none; font-size: 11px;
+        background: var(--glass); border: 1px solid var(--edge); border-radius: 15px;
+        padding: 9px 15px 6px;
+        backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%);
+        box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .07);
+        transition: opacity .28s ease, transform .28s ease;
+    }
+    .bar {
+        position: relative; height: 10px; background: rgba(255, 255, 255, .07); border-radius: 999px;
+        overflow: visible; margin: 5px 0 9px;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .06);
+    }
+    .barClip { position: absolute; inset: 0; border-radius: 999px; overflow: hidden; }
+    #perfectZone {
+        position: absolute; top: 0; bottom: 0;
+        background: linear-gradient(180deg, #86ffaa, #22c55e);
+        box-shadow: 0 0 12px rgba(46, 204, 113, .75);
+    }
+    #okZoneL, #okZoneR { position: absolute; top: 0; bottom: 0; }
+    #okZoneL { background: linear-gradient(90deg, rgba(255, 86, 86, .34), rgba(255, 198, 64, .34)); }
+    #okZoneR { background: linear-gradient(90deg, rgba(255, 198, 64, .34), rgba(255, 86, 86, .34)); }
+    .centerTick {
+        position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1.5px; margin-left: -.75px;
+        background: rgba(255, 255, 255, .55); z-index: 2;
+    }
+    #timingMark {
+        position: absolute; top: -4px; bottom: -4px; width: 4px; margin-left: -2px; z-index: 3;
+        background: #fff; border-radius: 2px;
+        box-shadow: 0 0 10px #fff, 0 0 3px rgba(0, 0, 0, .9);
+        display: none; transition: left .1s cubic-bezier(.22, 1, .36, 1);
+    }
+    #timingMark.perf { background: #8effb0; box-shadow: 0 0 12px #5dff8a, 0 0 3px #000; }
+    #powerFill {
+        position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 999px;
+        background: linear-gradient(90deg, #4cd97b, #ffd34d 62%, #ff5e4d);
+        box-shadow: 0 0 12px rgba(255, 211, 77, .5);
+        transition: background .15s;
+    }
+    #powerFill.flat {
+        background: linear-gradient(90deg, #38bdf8, #818cf8 68%, #ff5a5f);
+        box-shadow: 0 0 12px rgba(76, 212, 255, .55);
+    }
+    #flatWarnTick {
+        position: absolute; left: 70%; top: -2px; bottom: -2px; width: 2px;
+        background: rgba(255, 110, 100, .75); border-radius: 1px; opacity: 0; transition: opacity .15s; z-index: 2;
+    }
+    #flatWarnTick.show { opacity: 1; }
+    .lbl { display: flex; justify-content: space-between; align-items: center; color: var(--muted); letter-spacing: .25px; font-weight: 600; }
+    #powerTxt { color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    /* Tuning Panel */
+    #panel {
+        right: 14px; top: 14px; width: 274px; max-height: calc(100vh - 36px); overflow: auto; padding: 10px 14px;
+    }
+    #panel::-webkit-scrollbar { width: 5px; }
+    #panel::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .2); border-radius: 4px; }
+    #panel h3 {
+        margin: 0; font-size: 12.5px; cursor: pointer; letter-spacing: .4px; font-weight: 800;
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    #panel.collapsed { width: auto; padding: 8px 13px; }
     #panel.collapsed .body { display: none; }
-    #panel label { display: block; margin-top: 8px; font-size: 12px; }
-    #panel input[type=range] { width: 100%; accent-color: var(--accent); }
-    #panel input[type=checkbox] { accent-color: var(--accent); }
-    #panel .row { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
-    #panel button { flex: 1; padding: 6px; border: 1px solid var(--edge); border-radius: 8px; background: rgba(255, 255, 255, .08); color: #fff; cursor: pointer; font-weight: 600; }
-    #panel button.on { background: linear-gradient(180deg, #e6ff5c, #b5cf12); color: #10220a; font-weight: 800; border-color: transparent; }
+    #panel .secLbl {
+        margin-top: 11px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .09);
+        font-size: 10px; font-weight: 800; letter-spacing: .9px; text-transform: uppercase; color: var(--muted);
+    }
+    #panel label { display: block; margin-top: 7px; font-size: 11.5px; color: rgba(236, 242, 252, .88); }
+    #panel label .slRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+    #panel label .slVal { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--accent); font-size: 11px; }
+    #panel input[type=range] {
+        width: 100%; height: 5px; accent-color: var(--accent); cursor: pointer;
+    }
+    #panel input[type=checkbox] { accent-color: var(--accent); cursor: pointer; margin-right: 6px; vertical-align: middle; }
+    #panel .chk { display: flex; align-items: center; margin-top: 7px; cursor: pointer; font-size: 12px; }
+    #panel .row { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+    #panel button {
+        flex: 1; padding: 6px 8px; border: 1px solid var(--edge); border-radius: 9px;
+        background: rgba(255, 255, 255, .07); color: #eef2f9; cursor: pointer; font-weight: 700; font-size: 11.5px;
+        transition: background .15s, border-color .15s, transform .1s;
+    }
+    #panel button:hover { background: rgba(255, 255, 255, .14); border-color: var(--edge-hi); }
+    #panel button.on {
+        background: linear-gradient(180deg, #e8ff61, #b8d214); color: #0e1d08; font-weight: 800; border-color: transparent;
+    }
+
+    /* Touch controls */
     #touch { display: none; }
     body.touch #touch { display: block; }
     body.touch #help { display: none; }
-    .tbtn { position: fixed; width: 86px; height: 86px; border-radius: 50%; color: #fff; font-size: 17px; font-weight: 800;
-        display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255, 255, 255, .55); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); }
-    #btnTop { right: 24px; bottom: 120px; background: radial-gradient(circle at 35% 30%, rgba(255, 200, 80, .75), rgba(200, 120, 0, .45)); }
-    #btnFlat { right: 124px; bottom: 40px; background: radial-gradient(circle at 35% 30%, rgba(120, 200, 255, .75), rgba(20, 100, 200, .45)); }
+    .tbtn {
+        position: fixed; width: 86px; height: 86px; border-radius: 50%; color: #fff; font-size: 17px; font-weight: 800;
+        display: flex; align-items: center; justify-content: center;
+        border: 2px solid rgba(255, 255, 255, .55); box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+    }
+    #btnTop { right: 24px; bottom: 120px; background: radial-gradient(circle at 35% 30%, rgba(255, 200, 80, .8), rgba(200, 120, 0, .48)); }
+    #btnFlat { right: 124px; bottom: 40px; background: radial-gradient(circle at 35% 30%, rgba(120, 200, 255, .8), rgba(20, 100, 200, .48)); }
     #stick { position: fixed; width: 110px; height: 110px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .06); display: none; pointer-events: none; }
     #stickKnob { position: absolute; left: 35px; top: 35px; width: 40px; height: 40px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #9aa7b8); }
-    #ctrl { position: fixed; left: 12px; top: 12px; display: flex; gap: 8px; z-index: 5; }
-    #ctrl button, #overlay button { padding: 7px 14px; border: 1px solid var(--edge); border-radius: 10px; background: var(--glass); color: #fff; font-size: 13px; font-weight: 700; cursor: pointer;
-        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: transform .1s, filter .15s; }
-    #ctrl button:hover, #overlay button:hover { filter: brightness(1.25); transform: translateY(-1px); }
-    #overlay { position: fixed; inset: 0; background: radial-gradient(ellipse at center, rgba(10, 18, 34, .55), rgba(5, 8, 16, .88)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 10; }
-    #overlay.hidden { display: none; }
-    #ctrl { z-index: 11; }  /* above the start overlay so the language button is reachable there */
-    #hud .hd { gap: 12px; }
-    #overlay .modes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 92vw; }
-    #overlay .modes button { font-size: 14px; padding: 8px 16px; margin: 0; border: 1px solid var(--edge); border-radius: 999px; background: rgba(255, 255, 255, .08); color: #fff; font-weight: 700; }
-    #overlay .modes button.on { background: linear-gradient(180deg, #e6ff5c, #b5cf12); color: #10220a; border-color: transparent; }
-    #overlay .logo { width: 84px; height: 84px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fbffc4, #d4ec2c 45%, #8fae12);
-        box-shadow: 0 0 40px rgba(212, 236, 44, .55); position: relative; animation: bounce 1.1s ease-in-out infinite; }
-    #overlay .logo::before, #overlay .logo::after { content: ''; position: absolute; top: 6px; bottom: 6px; width: 60px; border: 4px solid rgba(255, 255, 255, .9); border-radius: 50%; }
-    #overlay .logo::before { left: -38px; border-left-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
-    #overlay .logo::after { right: -38px; border-right-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
-    #overlay .logo { overflow: hidden; }
-    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
-    #overlay h2 { margin: 0; font-size: 40px; font-weight: 900; letter-spacing: 2px; background: linear-gradient(180deg, #ffffff, #b9c6da); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    #overlay p { margin: 0; opacity: .8; font-size: 14px; }
-    #overlay button { font-size: 20px; padding: 13px 44px; margin-top: 6px; border: 0; border-radius: 999px; background: linear-gradient(180deg, #e6ff5c, #b5cf12); color: #10220a; font-weight: 900;
-        box-shadow: 0 8px 24px rgba(181, 207, 18, .45); }
-    @media (max-width: 640px) {
-        #panel { width: 128px; padding: 8px 10px; } #panel:not(.collapsed) { width: 230px; }
-        #panel h3 { font-size: 11px; }
-        #hud { transform: scale(.78); transform-origin: top left; }
-        #help { display: none; }
-        #msg { font-size: 26px; top: 30%; }
+
+    /* Top-left sleek compact pill bar */
+    #ctrl {
+        position: fixed; left: 14px; top: 12px; display: flex; gap: 5px; flex-wrap: wrap; max-width: calc(100vw - 180px); z-index: 12;
     }
+    #ctrl button {
+        padding: 6px 10px; border: 1px solid var(--edge); border-radius: 9px;
+        background: var(--glass); color: #f2f5fa; font-size: 12px; font-weight: 700; cursor: pointer;
+        backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .08);
+        transition: transform .12s, background .15s, border-color .15s;
+    }
+    #ctrl button:hover { background: rgba(24, 36, 60, .84); border-color: var(--edge-hi); transform: translateY(-1px); }
+    #ctrl button:active { transform: translateY(0); }
+
+    /* Broadcast Start / Pause Overlay */
+    #overlay {
+        position: fixed; inset: 0;
+        background: radial-gradient(ellipse at 50% 42%, rgba(8, 16, 30, .26), rgba(4, 8, 16, .74));
+        display: flex; align-items: center; justify-content: center; z-index: 10;
+        padding: 20px;
+    }
+    #overlay.hidden { display: none; }
+    .ovCard {
+        width: min(560px, 94vw);
+        background: linear-gradient(165deg, rgba(14, 24, 42, .86), rgba(8, 14, 26, .92));
+        border: 1px solid rgba(255, 255, 255, .16);
+        border-radius: 26px; padding: 28px 28px 24px;
+        display: flex; flex-direction: column; align-items: center; gap: 14px;
+        backdrop-filter: blur(22px) saturate(150%); -webkit-backdrop-filter: blur(22px) saturate(150%);
+        box-shadow: 0 28px 70px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(255, 255, 255, .14);
+        text-align: center;
+    }
+    .ovEyebrow {
+        font-size: 10.5px; font-weight: 800; letter-spacing: 2.4px; text-transform: uppercase;
+        color: var(--accent); opacity: .9;
+        padding: 4px 12px; border-radius: 999px;
+        background: rgba(216, 242, 50, .1); border: 1px solid rgba(216, 242, 50, .24);
+    }
+    #overlay .logoWrap { position: relative; width: 76px; height: 86px; display: flex; align-items: center; justify-content: center; }
+    #overlay .logoShadow {
+        position: absolute; bottom: 2px; width: 46px; height: 10px; border-radius: 50%;
+        background: radial-gradient(ellipse, rgba(0, 0, 0, .65), transparent 72%);
+        animation: shadowPulse 1.2s ease-in-out infinite;
+    }
+    @keyframes shadowPulse { 0%, 100% { transform: scale(1); opacity: .85; } 50% { transform: scale(.62); opacity: .35; } }
+    #overlay .logo {
+        width: 68px; height: 68px; border-radius: 50%;
+        background: radial-gradient(circle at 32% 28%, #fcffd0, #d9f330 46%, #88a70d 92%);
+        box-shadow: 0 0 36px rgba(216, 242, 50, .42), inset -6px -8px 14px rgba(30, 50, 0, .35);
+        position: relative; overflow: hidden; animation: bounce 1.2s cubic-bezier(.45, .05, .55, .95) infinite;
+    }
+    #overlay .logo::before, #overlay .logo::after {
+        content: ''; position: absolute; top: 5px; bottom: 5px; width: 50px;
+        border: 3.5px solid rgba(255, 255, 255, .92); border-radius: 50%;
+    }
+    #overlay .logo::before { left: -32px; border-left-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+    #overlay .logo::after { right: -32px; border-right-color: transparent; border-top-color: transparent; border-bottom-color: transparent; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0) scale(1.04, .96); } 50% { transform: translateY(-15px) scale(.97, 1.03); } }
+
+    #overlay h2 {
+        margin: 0; font-size: clamp(28px, 4.4vw, 38px); font-weight: 900; letter-spacing: .5px; line-height: 1.1;
+        background: linear-gradient(180deg, #ffffff 10%, #c8d6ea 100%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    #overlay p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.45; }
+
+    #overlay .secCap {
+        font-size: 10px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase;
+        color: rgba(210, 224, 245, .52); margin-top: 2px; margin-bottom: -6px;
+    }
+    #overlay .modes { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    #overlay .modes button {
+        font-size: 13px; padding: 8px 14px; margin: 0; border: 1px solid var(--edge); border-radius: 11px;
+        background: rgba(255, 255, 255, .06); color: #e8effa; font-weight: 700; cursor: pointer;
+        box-shadow: none; transition: all .15s ease;
+    }
+    #overlay .modes button:hover { background: rgba(255, 255, 255, .13); border-color: var(--edge-hi); transform: translateY(-1px); }
+    #overlay .modes button.on {
+        background: linear-gradient(180deg, #ebff66, #bed816); color: #0e1d08; border-color: transparent;
+        box-shadow: 0 6px 18px rgba(190, 216, 22, .32);
+    }
+    .themeRow { display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+    .themeBtn {
+        display: inline-flex; align-items: center; gap: 7px; font-size: 12px !important; padding: 6px 12px !important;
+        border-radius: 999px !important;
+    }
+    .swatch {
+        width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+        border: 1.5px solid rgba(255, 255, 255, .75); flex-shrink: 0;
+    }
+    .sw-hard { background: linear-gradient(135deg, #2d6bc4 50%, #1f6b56 50%); }
+    .sw-clay { background: linear-gradient(135deg, #d16236 50%, #8f3f22 50%); }
+    .sw-grass { background: linear-gradient(135deg, #3b964c 50%, #1c542b 50%); }
+
+    .ovActions { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 6px; width: 100%; }
+    #btnStart {
+        font-size: 17px; padding: 12px 42px; border: 0; border-radius: 999px;
+        background: linear-gradient(180deg, #ecff68, #b6d110); color: #0c1b06; font-weight: 900; letter-spacing: .5px;
+        cursor: pointer; box-shadow: 0 10px 28px rgba(182, 209, 16, .4), inset 0 1px 0 rgba(255, 255, 255, .65);
+        transition: transform .12s, filter .15s, box-shadow .15s;
+    }
+    #btnStart:hover { filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 14px 32px rgba(182, 209, 16, .52); }
+    #btnStart:active { transform: translateY(0); }
+    #overlay button.ghost {
+        font-size: 13px; padding: 10px 18px; border-radius: 999px;
+        background: rgba(255, 255, 255, .07); color: #dce6f5; font-weight: 700;
+        border: 1px solid var(--edge); box-shadow: none; cursor: pointer;
+        transition: background .15s, border-color .15s, transform .12s;
+    }
+    #overlay button.ghost:hover { background: rgba(255, 255, 255, .14); border-color: var(--edge-hi); transform: translateY(-1px); }
+
+    @media (max-width: 640px) {
+        #panel { width: 134px; padding: 8px 10px; } #panel:not(.collapsed) { width: 238px; }
+        #panel h3 { font-size: 11px; }
+        #hud { transform: scale(.8); transform-origin: top left; }
+        #help { display: none; }
+        #msg { font-size: 25px; top: 24%; }
+        .ovCard { padding: 20px 16px 18px; }
+    }
+
     /* ---------- one-click auto test ---------- */
-    #overlay button.ghost { font-size: 14px; padding: 8px 22px; background: rgba(255, 255, 255, .1); color: #fff; box-shadow: none; border: 1px solid var(--edge); }
-    #atPanel { position: fixed; inset: 0; z-index: 20; background: rgba(4, 8, 16, .82); display: flex; align-items: center; justify-content: center; }
+    #atPanel { position: fixed; inset: 0; z-index: 20; background: rgba(4, 8, 16, .82); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(8px); }
     #atPanel.hidden { display: none; }
-    #atPanel.running { inset: auto; top: 54px; left: 50%; transform: translateX(-50%); background: none; pointer-events: none; }
+    #atPanel.running { inset: auto; top: 58px; left: 50%; transform: translateX(-50%); background: none; pointer-events: none; backdrop-filter: none; }
     #atPanel.running .atBox { width: auto; max-height: none; padding: 8px 16px; pointer-events: auto; }
     #atPanel.running #atClose { display: none; }
-    .atBox { width: min(980px, 96vw); max-height: 90vh; overflow: auto; background: rgba(16, 24, 40, .96); border: 1px solid rgba(255, 255, 255, .15); border-radius: 14px; padding: 14px 18px; color: #e8eefc; font: 13px/1.5 system-ui, sans-serif; }
+    .atBox { width: min(980px, 96vw); max-height: 90vh; overflow: auto; background: rgba(14, 22, 38, .96); border: 1px solid rgba(255, 255, 255, .16); border-radius: 16px; padding: 16px 20px; color: #e8eefc; font: 13px/1.5 system-ui, sans-serif; box-shadow: 0 24px 60px rgba(0, 0, 0, .6); }
     .atHead { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; }
     .atHead button, .atBox button { background: rgba(255, 255, 255, .1); color: #fff; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; padding: 6px 12px; font: 600 13px system-ui, sans-serif; cursor: pointer; margin: 2px 4px 2px 0; }
     .atBox button.go { background: linear-gradient(180deg, #e6ff5c, #b5cf12); color: #10220a; border: 0; }
     .atBox h4 { margin: 14px 0 6px; font-size: 14px; color: #e6ff5c; }
     .atBox table { border-collapse: collapse; width: 100%; font-size: 12px; margin-bottom: 6px; }
-    .atBox th, .atBox td { border: 1px solid rgba(255, 255, 255, .12); padding: 3px 6px; text-align: left; }
+    .atBox th, .atBox td { border: 1px solid rgba(255, 255, 255, .12); padding: 4px 7px; text-align: left; }
     .atBox th { background: rgba(255, 255, 255, .07); }
     .atBox .pass { color: #7dffa0; font-weight: 700; } .atBox .warn { color: #ffd34d; font-weight: 700; } .atBox .fail { color: #ff7b6b; font-weight: 700; }
     .atBox .note { opacity: .75; font-size: 12px; }
     .atBox .bar { display: inline-block; height: 8px; background: #4cd97b; border-radius: 4px; vertical-align: middle; margin-right: 4px; }
 </style>
 </head>
-<body>
+<body class="state-title">
 <canvas id="c"></canvas>
-<div id="ctrl"><button id="btnPause">⏸ 暂停</button><button id="btnRestart">↺ 重新开始</button><button id="btnLang" title="Language / 语言">🌐 中文</button><button id="btnAuto">🧪 一键自动化测试</button></div>
-<div id="overlay"><div class="logo"></div><h2 id="ovTitle">网球手感原型</h2><p id="ovSub">按 Enter 或点击按钮开始；游戏中 P / Esc 暂停</p><div class="modes"><button data-mode="machine" class="on">🎾 发球机</button><button data-mode="rally">🏆 对打 AI</button><button data-mode="pvp">⚔ 双人对战</button><button data-mode="doubles">👥 双打</button></div>
-<div class="modes p2row" style="display:none"><button data-p2="none">我 + AI 队友 vs 2 AI</button><button data-p2="mate">P1 + P2 同队 vs 2 AI</button><button data-p2="opp" class="on">P1+AI vs P2+AI</button></div>
-<button id="btnStart">▶ 开始</button><button id="btnAuto2" class="ghost">🧪 一键自动化测试</button></div>
+<div id="ctrl">
+    <button id="btnPause">⏸ 暂停</button>
+    <button id="btnRestart">↺ 重新开始</button>
+    <button id="btnTheme" title="Court surface / 切换场地">🏟 夜场硬地</button>
+    <button id="btnMute" title="Sound / 音效">🔊</button>
+    <button id="btnLang" title="Language / 语言">🌐 中文</button>
+    <button id="btnAuto" title="One-click auto test / 一键自动化测试">🧪</button>
+</div>
+<div id="overlay">
+    <div class="ovCard">
+        <div class="ovEyebrow">GRAND SLAM · FEEL ENGINE</div>
+        <div class="logoWrap"><div class="logoShadow"></div><div class="logo"></div></div>
+        <h2 id="ovTitle">网球手感原型</h2>
+        <p id="ovSub">按 Enter 或点击按钮开始；游戏中 P / Esc 暂停</p>
+        <div class="secCap">比赛模式</div>
+        <div class="modes">
+            <button data-mode="machine" class="on">🎾 发球机</button>
+            <button data-mode="rally">🏆 对打 AI</button>
+            <button data-mode="pvp">⚔ 双人对战</button>
+            <button data-mode="doubles">👥 双打</button>
+        </div>
+        <div class="modes p2row" style="display:none">
+            <button data-p2="none">我 + AI 队友 vs 2 AI</button>
+            <button data-p2="mate">P1 + P2 同队 vs 2 AI</button>
+            <button data-p2="opp" class="on">P1+AI vs P2+AI</button>
+        </div>
+        <div class="secCap">球场材质</div>
+        <div class="modes themeRow">
+            <button class="themeBtn on" data-theme="hard"><i class="swatch sw-hard"></i>夜场硬地</button>
+            <button class="themeBtn" data-theme="clay"><i class="swatch sw-clay"></i>法网红土</button>
+            <button class="themeBtn" data-theme="grass"><i class="swatch sw-grass"></i>温网草地</button>
+        </div>
+        <div class="ovActions">
+            <button id="btnStart">▶ 开始</button>
+            <button id="btnAuto2" class="ghost">🧪 一键自动化测试</button>
+        </div>
+    </div>
+</div>
 <div id="atPanel" class="hidden"><div class="atBox"><div class="atHead"><b id="atTitle">🧪 一键自动化测试</b><button id="atClose">✕</button></div><div id="atBody"></div></div></div>
 
 <div id="hud" class="box"></div>
@@ -117,27 +429,35 @@
 
 <div id="meters">
     <div class="lbl"><span>◀ 早（拉斜线）</span><span>击球时机</span><span>晚（推直线/反向）▶</span></div>
-    <div class="bar" id="timingBar"><div id="okZoneL"></div><div id="okZoneR"></div><div id="perfectZone"></div><div id="timingMark"></div></div>
+    <div class="bar" id="timingBar">
+        <div class="barClip"><div id="okZoneL"></div><div id="okZoneR"></div><div id="perfectZone"></div></div>
+        <div class="centerTick"></div>
+        <div id="timingMark"></div>
+    </div>
     <div class="lbl"><span>力量（按住蓄力）</span><span id="powerTxt"></span></div>
-    <div class="bar"><div id="powerFill"></div></div>
+    <div class="bar">
+        <div class="barClip"><div id="powerFill"></div></div>
+        <div id="flatWarnTick"></div>
+    </div>
 </div>
 
 <div id="help" class="box">
-    <div id="help1"><b>操作</b><br>
+    <div id="help1"><div class="hTitle"><b>操作</b><span><kbd>H</kbd> 隐藏帮助</span></div>
     <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 方向键 移动　<kbd>Shift</kbd> 冲刺<br>
     按住 <kbd>J</kbd> 或 <kbd>空格</kbd> 蓄力，松开 = 上旋<br>
     按住 <kbd>K</kbd> 蓄力，松开 = 平击<br></div>
-    <div id="help2" style="display:none"><b>双人操作（同一键盘，方向按屏幕）</b><br>
+    <div id="help2" style="display:none"><div class="hTitle"><b>双人操作（同一键盘，方向按屏幕）</b><span><kbd>H</kbd> 隐藏帮助</span></div>
     <b style="color:#64b5f6">P1</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动 <kbd>左Shift</kbd> 冲刺 · <kbd>F</kbd>/<kbd>空格</kbd> 上旋 <kbd>G</kbd> 平击<br>
     <b style="color:#81c784">P2</b> 方向键 移动 <kbd>右Shift</kbd> 冲刺 · <kbd>.</kbd> 上旋 <kbd>/</kbd> 平击（或小键盘 <kbd>1</kbd>/<kbd>2</kbd>）<br></div>
     <b>松开的瞬间 = 击球时刻</b>（球到身前黄点时松开最准）<br>
     早松 → 拉斜线，晚松 → 往反方向；移动中击球会更不准<br>
-    <kbd>P</kbd>/<kbd>Esc</kbd> 暂停　<kbd>Enter</kbd> 开始　<kbd>R</kbd> 重置统计　<kbd>H</kbd> 隐藏帮助
+    <kbd>P</kbd>/<kbd>Esc</kbd> 暂停　<kbd>Enter</kbd> 开始　<kbd>R</kbd> 重置统计
 </div>
 
 <div id="panel" class="box collapsed">
-    <h3 id="panelTitle">⚙ 调参面板（点我展开/折叠）</h3>
+    <h3 id="panelTitle">⚙ 调参面板</h3>
     <div class="body">
+        <div class="secLbl">比赛模式</div>
         <div class="row">
             <button data-mode="machine" class="on">发球机</button>
             <button data-mode="rally">对打 AI</button>
@@ -145,11 +465,19 @@
             <button data-mode="doubles">双打</button>
         </div>
         <div class="row p2row" style="display:none"><button data-p2="none">单人+AI队友</button><button data-p2="mate">P2 当队友</button><button data-p2="opp" class="on">P2 当对手</button></div>
+        <div class="secLbl">球场材质</div>
+        <div class="row">
+            <button data-theme="hard" class="on">夜场硬地</button>
+            <button data-theme="clay">法网红土</button>
+            <button data-theme="grass">温网草地</button>
+        </div>
+        <div class="secLbl">手感参数</div>
         <div id="sliders"></div>
-        <label><input type="checkbox" id="optPredict" checked> 显示来球落点预测</label>
-        <label><input type="checkbox" id="optZone" checked> 显示击球区</label>
-        <label><input type="checkbox" id="optSlow"> 慢动作 0.5x</label>
-        <label><input type="checkbox" id="optBot"> 自动演示（机器人打）</label>
+        <div class="secLbl">辅助显示</div>
+        <label class="chk"><input type="checkbox" id="optPredict" checked> 显示来球落点预测</label>
+        <label class="chk"><input type="checkbox" id="optZone" checked> 显示击球区</label>
+        <label class="chk"><input type="checkbox" id="optSlow"> 慢动作 0.5x</label>
+        <label class="chk"><input type="checkbox" id="optBot"> 自动演示（机器人打）</label>
         <div class="row"><button id="btnReset">重置统计</button><button id="btnDefaults">恢复默认参数</button></div>
     </div>
 </div>
@@ -185,6 +513,7 @@ const EN = {
     '早松 → 拉斜线，晚松 → 往反方向；移动中击球会更不准': 'Release early → cross-court, late → the other way; hitting on the move is less accurate',
     '暂停': 'pause', '开始': 'start', '重置统计': 'Reset stats', '隐藏帮助': 'hide help',
     '⚙ 调参面板（点我展开/折叠）': '⚙ Tuning panel (click to expand / collapse)',
+    '⚙ 调参面板': '⚙ Tuning',
     '发球机': 'Ball machine', '对打 AI': 'Rally vs AI', '双人对战': '2 players', '双打': 'Doubles',
     '单人+AI队友': 'Solo + AI partner', 'P2 当队友': 'P2 as partner', 'P2 当对手': 'P2 as opponent',
     '显示来球落点预测': 'Show predicted bounce', '显示击球区': 'Show hitting zone', '慢动作 0.5x': 'Slow motion 0.5x',
@@ -212,12 +541,15 @@ const EN = {
     '太晚了': 'Too late', '球已经过了击球点': 'The ball is already past the contact point',
     'ACE  ·  网球手感原型  ·  RALLY': 'ACE  ·  TENNIS FEEL PROTOTYPE  ·  RALLY',
     '🧪 一键自动化测试': '🧪 One-click auto test',
+    '比赛模式': 'Match mode', '球场材质': 'Court surface', '手感参数': 'Feel tuning', '辅助显示': 'Visual aids',
+    '夜场硬地': 'Night Hard', '法网红土': 'Roland Clay', '温网草地': 'Wimbledon Grass',
+    '音效': 'Sound', '静音': 'Muted', '火热连击': 'Rally streak',
 };
 let LANG = 'en';
 try { if (localStorage.getItem('tennisLang') === 'zh') LANG = 'zh'; } catch (err) { /* storage blocked: stay on English */ }
 const t = s => (LANG === 'en' && s && EN[s] !== undefined) ? EN[s] : s;
 // Elements whose text is rewritten by code (setPaused / HUD / sliders) are skipped by the static walker.
-const I18N_SKIP = new Set(['atBody', 'btnLang', 'btnPause', 'ovTitle', 'ovSub', 'btnStart', 'hud', 'msg', 'powerTxt', 'sliders']);
+const I18N_SKIP = new Set(['atBody', 'btnLang', 'btnPause', 'btnTheme', 'btnMute', 'btnAuto', 'ovTitle', 'ovSub', 'btnStart', 'hud', 'msg', 'powerTxt', 'sliders']);
 function translateStatic() {
     const walk = node => {
         if (node.nodeType === 3) {
@@ -231,20 +563,261 @@ function translateStatic() {
     };
     walk(document.body);
 }
+function updateThemeBtn() {
+    const th = THEMES[COURT_THEME] || THEMES.hard;
+    if ($('btnTheme')) $('btnTheme').textContent = '🏟 ' + t(th.name);
+}
+function updateMuteBtn() {
+    if ($('btnMute')) {
+        $('btnMute').textContent = SFX.muted ? '🔇' : '🔊';
+        $('btnMute').title = SFX.muted ? t('静音') : t('音效');
+    }
+}
 function applyLang() {
     document.documentElement.lang = LANG === 'en' ? 'en' : 'zh-CN';
-    document.title = LANG === 'en' ? 'Tennis Feel Prototype v0.4' : '网球手感原型 v0.4';
-    $('btnLang').textContent = LANG === 'en' ? '🌐 中文' : '🌐 English';
+    document.title = LANG === 'en' ? 'Tennis Feel Prototype v0.5' : '网球手感原型 v0.5';
+    $('btnLang').textContent = LANG === 'en' ? '🌐 中文' : '🌐 EN';
+    if ($('btnAuto')) $('btnAuto').title = t('🧪 一键自动化测试');
+    updateThemeBtn();
+    updateMuteBtn();
     translateStatic();
     buildSliders();
     setPaused(game.paused);
-    updateHud();
+    FX.sceneKey = '';
+    updateHud(true);
 }
 function setLang(l) {
     LANG = l === 'zh' ? 'zh' : 'en';
     try { localStorage.setItem('tennisLang', LANG); } catch (err) { /* ignore */ }
     applyLang();
 }
+
+// ---------- Visual-only PRNG (never touches Math.random so physics/autotest determinism stays 100% intact) ----------
+let _visSeed = 0x9e3779b9;
+function visRand(a = 0, b = 1) {
+    _visSeed = (_visSeed + 0x6D2B79F5) | 0;
+    let x = Math.imul(_visSeed ^ (_visSeed >>> 15), 1 | _visSeed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    const u = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+    return a + u * (b - a);
+}
+
+// ---------- Court Surface Themes ----------
+const THEMES = {
+    hard: {
+        id: 'hard', name: '夜场硬地',
+        sky: ['#070e1c', '#0f203b', '#183052'],
+        standTop: '#08111f', standBot: '#15253d',
+        lightGlow: 'rgba(255,248,220,.30)', lightBeam: 'rgba(220,238,255,.075)',
+        wallBg: '#0c2738', wallAccent: '#d8f232',
+        surroundFar: '#1a4c42', surroundNear: '#267360',
+        courtFar: '#214c88', courtMid: '#2c64b0', courtNear: '#3778cc',
+        alleyTint: 'rgba(10, 26, 56, .12)',
+        lineGlow: 'rgba(255,255,255,.22)', lineCol: 'rgba(255,255,255,.96)',
+        wearCol: 'rgba(255,255,255,.07)', dustRgb: '215,238,255',
+        hudGrad: 'linear-gradient(100deg, rgba(24, 92, 184, .92), rgba(16, 46, 108, .92))',
+        grain: 'hard', bounceHz: 185, bounceQ: 2.2,
+    },
+    clay: {
+        id: 'clay', name: '法网红土',
+        sky: ['#1d324f', '#3d5a80', '#b87654'],
+        standTop: '#192638', standBot: '#2e3a48',
+        lightGlow: 'rgba(255,222,165,.32)', lightBeam: 'rgba(255,225,180,.07)',
+        wallBg: '#123b29', wallAccent: '#f2dec2',
+        surroundFar: '#7d3920', surroundNear: '#a34c2c',
+        courtFar: '#a84b27', courtMid: '#c45b32', courtNear: '#d8693c',
+        alleyTint: 'rgba(70, 20, 8, .08)',
+        lineGlow: 'rgba(255,244,230,.18)', lineCol: 'rgba(255,250,244,.95)',
+        wearCol: 'rgba(255,224,195,.11)', dustRgb: '238,148,96',
+        hudGrad: 'linear-gradient(100deg, rgba(168, 72, 36, .92), rgba(114, 44, 22, .92))',
+        grain: 'clay', bounceHz: 140, bounceQ: 1.5,
+    },
+    grass: {
+        id: 'grass', name: '温网草地',
+        sky: ['#163759', '#32638f', '#6d9cc2'],
+        standTop: '#10241b', standBot: '#1b3b2c',
+        lightGlow: 'rgba(255,255,255,.26)', lightBeam: 'rgba(255,255,245,.06)',
+        wallBg: '#0c2f1d', wallAccent: '#d4af37',
+        surroundFar: '#194726', surroundNear: '#236034',
+        courtFar: '#266d36', courtMid: '#2e7f3f', courtNear: '#379149',
+        alleyTint: 'rgba(0, 20, 8, .08)',
+        lineGlow: 'rgba(255,255,255,.20)', lineCol: 'rgba(255,255,255,.97)',
+        wearCol: 'rgba(186,158,102,.20)', dustRgb: '198,238,186',
+        hudGrad: 'linear-gradient(100deg, rgba(22, 92, 48, .94), rgba(56, 26, 84, .90))',
+        grain: 'grass', bounceHz: 125, bounceQ: 1.8,
+    },
+};
+const THEME_ORDER = ['hard', 'clay', 'grass'];
+let COURT_THEME = 'hard';
+try { const savedTh = localStorage.getItem('tennisTheme'); if (THEMES[savedTh]) COURT_THEME = savedTh; } catch (err) { /* ignore */ }
+
+// ---------- Procedural Web Audio Engine (zero external files, safe in headless/autotest) ----------
+const SFX = {
+    ctx: null, noiseBuf: null, muted: false,
+    init() {
+        if (this.muted || (AT && (AT.running || AT.turbo))) return null;
+        try {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                this.ctx = new AC();
+                const len = this.ctx.sampleRate * 0.4;
+                const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                const d = buf.getChannelData(0);
+                for (let i = 0; i < len; i++) d[i] = visRand(-1, 1);
+                this.noiseBuf = buf;
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+            return this.ctx;
+        } catch (err) { return null; }
+    },
+    setMuted(m) {
+        this.muted = !!m;
+        try { localStorage.setItem('tennisMute', this.muted ? '1' : '0'); } catch (err) { /* ignore */ }
+        updateMuteBtn();
+    },
+    hit(power = 0.6, isTop = true, isPerfect = false, isAi = false) {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const now = c.currentTime, v = (isAi ? 0.52 : 0.85) * (0.6 + 0.55 * power);
+        // 1) Racket string "pock" body
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = isTop ? 'triangle' : 'sine';
+        const f0 = (isTop ? 225 : 275) * (0.94 + 0.14 * power) * visRand(0.96, 1.04);
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(68, now + 0.085);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.42 * v, now + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.12);
+        // 2) Crisp string slap noise burst
+        if (this.noiseBuf) {
+            const src = c.createBufferSource(); src.buffer = this.noiseBuf;
+            const flt = c.createBiquadFilter(); flt.type = 'bandpass';
+            flt.frequency.setValueAtTime(isTop ? 1650 : 2350, now);
+            if (isTop) flt.frequency.exponentialRampToValueAtTime(2900, now + 0.06);
+            flt.Q.value = isTop ? 2.4 : 1.6;
+            const ng = c.createGain();
+            ng.gain.setValueAtTime(0.0001, now);
+            ng.gain.linearRampToValueAtTime(0.32 * v, now + 0.003);
+            ng.gain.exponentialRampToValueAtTime(0.0001, now + (isTop ? 0.075 : 0.055));
+            src.connect(flt); flt.connect(ng); ng.connect(c.destination);
+            src.start(now); src.stop(now + 0.09);
+        }
+        // 3) Pure sweet-spot harmonic pop on Perfect timing
+        if (isPerfect && !isAi) {
+            const o2 = c.createOscillator(), g2 = c.createGain();
+            o2.type = 'sine';
+            o2.frequency.setValueAtTime(680, now);
+            o2.frequency.exponentialRampToValueAtTime(920, now + 0.09);
+            g2.gain.setValueAtTime(0.0001, now);
+            g2.gain.linearRampToValueAtTime(0.14, now + 0.006);
+            g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+            o2.connect(g2); g2.connect(c.destination);
+            o2.start(now); o2.stop(now + 0.15);
+        }
+    },
+    bounce(speed = 12) {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const th = THEMES[COURT_THEME] || THEMES.hard;
+        const now = c.currentTime, v = clamp(speed / 24, 0.25, 0.9);
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(th.bounceHz * visRand(0.95, 1.05), now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + 0.065);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.26 * v, now + 0.003);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.08);
+        if (this.noiseBuf && COURT_THEME === 'clay') {
+            const src = c.createBufferSource(); src.buffer = this.noiseBuf;
+            const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1100; flt.Q.value = 1.2;
+            const ng = c.createGain();
+            ng.gain.setValueAtTime(0.08 * v, now);
+            ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+            src.connect(flt); flt.connect(ng); ng.connect(c.destination);
+            src.start(now); src.stop(now + 0.07);
+        }
+    },
+    net() {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const now = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.16);
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.19);
+        if (this.noiseBuf) {
+            const src = c.createBufferSource(); src.buffer = this.noiseBuf;
+            const flt = c.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 900; flt.Q.value = 2.0;
+            const ng = c.createGain();
+            ng.gain.setValueAtTime(0.16, now);
+            ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+            src.connect(flt); flt.connect(ng); ng.connect(c.destination);
+            src.start(now); src.stop(now + 0.14);
+        }
+    },
+    feed() {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const now = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+        g.gain.setValueAtTime(0.16, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.11);
+    },
+    whiff() {
+        const c = this.init(); if (!c || c.state !== 'running' || !this.noiseBuf) return;
+        const now = c.currentTime;
+        const src = c.createBufferSource(); src.buffer = this.noiseBuf;
+        const flt = c.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.setValueAtTime(950, now);
+        flt.frequency.exponentialRampToValueAtTime(320, now + 0.12);
+        flt.Q.value = 2.5;
+        const ng = c.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.linearRampToValueAtTime(0.14, now + 0.03);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+        src.connect(flt); flt.connect(ng); ng.connect(c.destination);
+        src.start(now); src.stop(now + 0.14);
+    },
+    call(kind) {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const now = c.currentTime;
+        const notes = kind === 'good' ? [587.3, 880] : [370, 293.7];
+        notes.forEach((f, idx) => {
+            const osc = c.createOscillator(), g = c.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * 0.065;
+            osc.frequency.setValueAtTime(f, t0);
+            g.gain.setValueAtTime(0.0001, t0);
+            g.gain.linearRampToValueAtTime(0.08, t0 + 0.01);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+            osc.connect(g); g.connect(c.destination);
+            osc.start(t0); osc.stop(t0 + 0.15);
+        });
+    },
+    ui() {
+        const c = this.init(); if (!c || c.state !== 'running') return;
+        const now = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(640, now);
+        osc.frequency.exponentialRampToValueAtTime(840, now + 0.03);
+        g.gain.setValueAtTime(0.06, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+        osc.connect(g); g.connect(c.destination);
+        osc.start(now); osc.stop(now + 0.045);
+    },
+};
+try { if (localStorage.getItem('tennisMute') === '1') SFX.muted = true; } catch (err) { /* ignore */ }
 
 // ---------- Court constants (metres). x = left/right, y = length (player side y > 0), z = height ----------
 const COURT = { halfW: 4.115, dblHalfW: 5.485, base: 11.885, service: 6.40, netH: 0.914, netPostH: 1.07 };
@@ -361,11 +934,11 @@ const MODES = {
     machine: '🎾 发球机练习', rally: '🏆 对打 AI', pvp: '⚔ 双人对战', doubles: '👥 双打',
 };
 const KITS = {
-    p1: { shirt: '#1565c0', shirtLight: '#42a5f5', shorts: '#0d1b3e', cap: '#ffffff', racket: '#ff6b35' },
-    p2: { shirt: '#2e7d32', shirtLight: '#81c784', shorts: '#1b1b1b', cap: '#ffeb3b', racket: '#ffeb3b' },
-    mate: { shirt: '#00838f', shirtLight: '#4dd0e1', shorts: '#0d1b3e', cap: '#ffffff', racket: '#ff6b35' },
-    ai: { shirt: '#c62828', shirtLight: '#ef5350', shorts: '#f5f5f5', cap: '#212121', racket: '#00b4d8' },
-    ai2: { shirt: '#ef6c00', shirtLight: '#ffb74d', shorts: '#f5f5f5', cap: '#212121', racket: '#00b4d8' },
+    p1:   { shirt: '#1a66d1', shirtLight: '#4ea3ff', shirtDark: '#104496', trim: '#ffffff', accent: '#d8f232', shorts: '#0f1e42', shortsLight: '#1c3366', bottom: 'skirt',  headgear: 'visor', ponytail: true,  cap: '#ffffff', hair: '#2e1f1b', hairHi: '#593e35', skin: '#f5caa4', skinShade: '#daa37a', shoe: '#1a66d1', racket: '#ff6b35', num: '1' },
+    p2:   { shirt: '#238246', shirtLight: '#52c278', shirtDark: '#16592f', trim: '#fff176', accent: '#ffeb3b', shorts: '#1c222b', shortsLight: '#2f3947', bottom: 'shorts', headgear: 'cap',   ponytail: false, cap: '#238246', hair: '#1f1a18', hairHi: '#423833', skin: '#f0be93', skinShade: '#d49a6c', shoe: '#238246', racket: '#ffd43b', num: '2' },
+    mate: { shirt: '#008896', shirtLight: '#43cddb', shirtDark: '#005d68', trim: '#ffffff', accent: '#d8f232', shorts: '#102240', shortsLight: '#1e3963', bottom: 'shorts', headgear: 'cap',   ponytail: false, cap: '#ffffff', hair: '#3b281e', hairHi: '#6b4c3b', skin: '#eac09a', skinShade: '#cc9a72', shoe: '#008896', racket: '#ff6b35', num: '4' },
+    ai:   { shirt: '#cc2b36', shirtLight: '#ff5c66', shirtDark: '#8f1720', trim: '#ffffff', accent: '#222834', shorts: '#f1f4f9', shortsLight: '#ffffff', bottom: 'shorts', headgear: 'band',  ponytail: false, cap: '#1e2430', hair: '#1d1c22', hairHi: '#444152', skin: '#efc198', skinShade: '#d19b6f', shoe: '#cc2b36', racket: '#00b4d8', num: '7' },
+    ai2:  { shirt: '#e86815', shirtLight: '#ff9b4a', shirtDark: '#a64308', trim: '#ffffff', accent: '#1a2639', shorts: '#f1f4f9', shortsLight: '#ffffff', bottom: 'skirt',  headgear: 'visor', ponytail: true,  cap: '#1a2639', hair: '#4a2b1a', hairHi: '#7d4c31', skin: '#e8b68c', skinShade: '#c79065', shoe: '#e86815', racket: '#00b4d8', num: '9' },
 };
 function newStats() { return { hits: 0, inCount: 0, judged: 0, perfect: 0, speedSum: 0, maxSpeed: 0, whiffs: 0 }; }
 function mkEnt(id, side, ctrl, lane, kit) {
@@ -436,13 +1009,22 @@ function resetStats() {
 
 // ---------- Messages / HUD ----------
 const $ = id => document.getElementById(id);
-let msgTimer = 0;
+let msgTimer = 0, _lastHudHtml = '';
 function say(main, sub, color) {
+    if (AT && AT.turbo) return;
     const el = $('msg');
-    el.innerHTML = main + (sub ? '<small>' + sub + '</small>' : '');
+    let subHtml = '';
+    if (sub) {
+        const parts = String(sub).split(' · ').filter(Boolean);
+        subHtml = '<small>' + parts.map(p => '<span class="chip">' + p + '</span>').join('') + '</small>';
+    }
+    el.innerHTML = main + subHtml;
     el.style.color = color || '#fff';
     el.style.opacity = 1;
-    msgTimer = 1.6;
+    el.classList.remove('pop');
+    void el.offsetWidth;
+    el.classList.add('pop');
+    msgTimer = 1.65;
 }
 const pre = e => twoHumans() ? nameOf(e) + ' ' : '';
 
@@ -454,19 +1036,27 @@ function statRows(e, label) {
     return [[L + t('击球'), s.hits], [L + t('挥空/没够到'), s.whiffs], [L + t('界内率'), '<b>' + inPct + '</b>'], [L + t('完美时机'), s.perfect],
         [L + t('均速'), avg + ' km/h']];
 }
-function updateHud() {
-    let html = '<div class="hd"><span>' + t(MODES[game.mode]) + '</span><span>' + (game.paused ? t('暂停中') : 'LIVE') + '</span></div>';
+function updateHud(force) {
+    const th = THEMES[COURT_THEME] || THEMES.hard;
+    let html = '<div class="hd" style="background:' + th.hudGrad + '"><span>' + t(MODES[game.mode]) + '</span>'
+        + '<span class="liveBadge' + (game.paused ? ' paused' : '') + '"><i class="liveDot"></i>' + (game.paused ? t('暂停中') : 'LIVE') + '</span></div>';
     if (game.mode !== 'machine') {
-        html += '<div class="sc"><span class="me">' + sideName(1) + '</span><b>' + game.score.near + '</b><span style="opacity:.5">:</span><b>'
-            + game.score.far + '</b><span class="ai">' + sideName(-1) + '</span></div>';
+        html += '<div class="sc"><div class="side me"><span class="tag">' + sideName(1) + '</span><b>' + game.score.near + '</b></div>'
+            + '<span class="vs">:</span>'
+            + '<div class="side ai"><span class="tag">' + sideName(-1) + '</span><b>' + game.score.far + '</b></div></div>';
+        const hot = game.score.rally >= 5;
+        html += '<div class="rallyPill' + (hot ? ' hot' : '') + '"><span>' + (hot ? '🔥 ' : '') + t('当前回合') + '</span><b>' + game.score.rally + t(' 拍') + '</b></div>';
     }
     const rows = [];
-    if (game.mode !== 'machine') rows.push([t('当前回合'), game.score.rally + t(' 拍')], [t('最长回合'), game.score.best + t(' 拍')]);
+    if (game.mode !== 'machine') rows.push([t('最长回合'), game.score.best + t(' 拍')]);
     const hs = humans();
     if (hs.length > 1) hs.forEach(e => rows.push(...statRows(e, nameOf(e)).filter((r, i) => i !== 1 && i !== 4)));
     else rows.push(...statRows(hs[0]), [t('最快'), Math.round(hs[0].stats.maxSpeed) + ' km/h']);
     html += '<div class="rows">' + rows.map(r => '<span>' + r[0] + '</span><span>' + r[1] + '</span>').join('') + '</div>';
-    $('hud').innerHTML = html;
+    if (force || html !== _lastHudHtml) {
+        $('hud').innerHTML = html;
+        _lastHudHtml = html;
+    }
 
     // Timing + power meters follow P1
     const p1 = game.player;
@@ -478,9 +1068,13 @@ function updateHud() {
     if (p1.lastErr !== null) {
         mark.style.display = 'block';
         mark.style.left = (50 + 50 * clamp(p1.lastErr / (P.window / 1000), -1, 1)) + '%';
+        mark.classList.toggle('perf', Math.abs(p1.lastErr) * 1000 <= P.perfect);
     } else mark.style.display = 'none';
     const pw = p1.charge ? chargePower(p1) : 0;
+    const isFlat = p1.charge && p1.charge.type === 'flat';
     $('powerFill').style.width = (pw * 100) + '%';
+    $('powerFill').classList.toggle('flat', !!isFlat);
+    $('flatWarnTick').classList.toggle('show', !!isFlat);
     $('powerTxt').textContent = p1.charge ? (twoHumans() ? 'P1 ' : '') + t(p1.charge.type === 'top' ? '上旋' : '平击') + ' ' + Math.round(pw * 100) + '%' : '';
 }
 
@@ -513,7 +1107,15 @@ function feedBall() {
     const to = { x: rand(-W, W), y: recv * rand(4.5, 9.8) };
     newBallFrom(launchToward(from, to, P.feedSpeed * rand(0.92, 1.08), P.feedSpin), recv === 1 ? -1 : 1, server);
     game.shot.feed = true;
-    if (server) { server.swingT = game.t; server.swingSide = 1; }
+    if (server) {
+        server.swingT = game.t;
+        server.swingSide = from.x * server.side >= server.x * server.side ? 1 : -1;
+        server.lastSwingType = 'feed';
+        server.hitPt = { x: from.x, y: from.y, z: from.z, t: game.t, type: 'feed' };
+    }
+    if (!AT.turbo) {
+        if (!server) { FX.onFeed(); SFX.feed(); } else { SFX.hit(0.45, true, false, true); }
+    }
     const rx = game.ents.filter(e => e.side === recv && isHuman(e));
     if (twoHumans() && rx.length) say(rx.map(nameOf).join(' / ') + t(' 接球'), '', '#cfe8ff');
 }
@@ -538,11 +1140,17 @@ function onBallEvent(ev) {
     if (!shot || shot.resolved) return;
     const by = shot.by, h = shot.hitter, hHuman = h && isHuman(h) && !shot.feed;
     if (ev.type === 'net') {
+        if (!AT.turbo) { FX.onNet(game.ball ? game.ball.x : 0); SFX.net(); }
         if (hHuman) { h.stats.judged++; if (shot.logRec) shot.logRec.land = 'net'; endPoint(-by, pre(h) + t('下网'), t('力量不够 / 平击太低 —— 试试上旋或多蓄点力'), '#ff7b6b'); }
         else endPoint(game.mode === 'machine' ? null : -by, nameOf(h) + t(' 下网'), '', '#8fe38f');
         return;
     }
     if (ev.type !== 'bounce') return;
+    if (!AT.turbo && game.ball) {
+        const sp = Math.hypot(game.ball.vx, game.ball.vy, game.ball.vz);
+        FX.onBounce(ev.x, ev.y, sp);
+        SFX.bounce(sp);
+    }
     if (!shot.firstBounce) {
         const targetSideOk = Math.sign(ev.y) === -by;
         const inside = targetSideOk && Math.abs(ev.x) <= halfWidth() && Math.abs(ev.y) <= COURT.base;
@@ -554,8 +1162,9 @@ function onBallEvent(ev) {
             if (inside) {
                 h.stats.inCount++;
                 const depth = Math.abs(ev.y) > COURT.base - 2.5 ? t('深球 ✓') : (Math.abs(ev.y) < COURT.service ? t('浅球') : '');
-                if (game.mode === 'machine') endPoint(null, t('界内 ✓'), depth, '#8fe38f');
+                if (game.mode === 'machine') { if (!AT.turbo) SFX.call('good'); endPoint(null, t('界内 ✓'), depth, '#8fe38f'); }
             } else {
+                if (!AT.turbo) SFX.call('out');
                 endPoint(-by, pre(h) + t('出界'), Math.abs(ev.y) > COURT.base ? t('太长了 —— 平击力量过大？试试上旋') : t('偏出边线'), '#ff7b6b');
             }
         } else if (!inside) {
@@ -566,8 +1175,9 @@ function onBallEvent(ev) {
         const rx = firstHumanOn(-by);
         if (rx) {
             rx.stats.whiffs++;
+            if (!AT.turbo) SFX.call(hHuman ? 'good' : 'out');
             endPoint(by, (hHuman ? pre(h) + t('制胜分！') : pre(rx) + t('没接到')), hHuman ? '' : t('脚步：提前移动到球的落点后方'), hHuman ? '#8fe38f' : '#ff7b6b');
-        } else endPoint(by, pre(h) + t('制胜分！'), nameOf(game.ents.find(e => e.side === -by)) + t(' 没够到'), '#8fe38f');
+        } else { if (!AT.turbo) SFX.call('good'); endPoint(by, pre(h) + t('制胜分！'), nameOf(game.ents.find(e => e.side === -by)) + t(' 没够到'), '#8fe38f'); }
     }
 }
 
@@ -582,11 +1192,14 @@ function releaseCharge(e, type) {
     const swing = { type: e.charge.type, power: chargePower(e), tR: game.t };
     e.charge = null;
     e.swingT = game.t;
+    e.hitPt = null;
+    e.lastSwingType = swing.type;
     e.swingSide = game.ball && game.ball.x * e.side >= e.x * e.side ? 1 : -1;
     if (e.cross && e.cross.reachable && game.t - e.cross.t <= P.window / 1000) {
         doHit(e, game.t - e.cross.t, swing, e.cross);
         return;
     }
+    if (!AT.turbo) SFX.whiff();
     e.pendingSwing = swing;
 }
 
@@ -630,17 +1243,24 @@ function doHit(e, err, swing, info) {
     b.netChecked = false; b.rolling = false;
     if (b.z < 0.15) b.z = 0.15;
 
-    game.shot = { by: s, hitter: e, firstBounce: null, resolved: false, predBounce: null };
+    game.shot = { by: s, hitter: e, firstBounce: null, resolved: false, predBounce: null, type: swing.type };
     game.shot.logRec = HITLOG.add(e, 'hit', err, perfect);
     clearSwings();
     e.lastErr = err;
+    e.swingT = game.t;
     e.swingSide = info.side;
+    e.lastSwingType = swing.type;
+    e.hitPt = { x: b.x, y: b.y, z: b.z, t: game.t, type: swing.type };
 
     const kmh = Math.hypot(b.vx, b.vy, b.vz) * 3.6;
     const st = e.stats;
     st.hits++; st.speedSum += kmh; st.maxSpeed = Math.max(st.maxSpeed, kmh);
     if (perfect) st.perfect++;
     if (game.mode !== 'machine') game.score.rally++;
+    if (!AT.turbo) {
+        FX.onHit(b.x, b.y, b.z, swing.type, perfect, kmh, swing.power);
+        SFX.hit(swing.power, top, perfect, false);
+    }
 
     const ms = Math.round(err * 1000);
     const timingTxt = pre(e) + (perfect ? t('完美！') : (ms < 0 ? t('早 ') + (-ms) + 'ms' : t('晚 ') + ms + 'ms'));
@@ -764,9 +1384,19 @@ function aiHit(e) {
     if (Math.random() < P.aiErr) {
         if (Math.random() < 0.5) ly = rand(12.4, 13.5); else { lx = (Math.random() < 0.5 ? -1 : 1) * rand(HW + 0.3, HW + 1.1); ly = rand(6, 10); }
     }
-    newBallFrom(launchToward(from, { x: lx, y: o * ly }, P.feedSpeed * rand(0.9, 1.15), P.feedSpin * rand(0.7, 1.3)), e.side, e);
-    e.swingT = game.t; e.swingSide = 1;
+    const launch = launchToward(from, { x: lx, y: o * ly }, P.feedSpeed * rand(0.9, 1.15), P.feedSpin * rand(0.7, 1.3));
+    newBallFrom(launch, e.side, e);
+    game.shot.type = 'ai';
+    e.swingT = game.t;
+    e.swingSide = from.x * e.side >= e.x * e.side ? 1 : -1;
+    e.lastSwingType = 'ai';
+    e.hitPt = { x: from.x, y: from.y, z: from.z, t: game.t, type: 'ai' };
     if (game.mode !== 'machine') game.score.rally++;
+    if (!AT.turbo) {
+        const kmh = Math.hypot(launch.vx, launch.vy, launch.vz) * 3.6;
+        FX.onHit(from.x, from.y, from.z, 'ai', false, kmh, 0.55);
+        SFX.hit(0.55, true, false, true);
+    }
 }
 
 // ---------- Human movement ----------
@@ -847,13 +1477,15 @@ function update(dtReal) {
     if (msgTimer > 0) { msgTimer -= dtReal; if (msgTimer <= 0) $('msg').style.opacity = 0; }
 }
 
-// ---------- Rendering (simple perspective camera behind the player) ----------
+// ---------- Rendering (Broadcast perspective camera behind the player) ----------
 const canvas = $('c'), ctx = canvas.getContext('2d');
 const CAM = { y: 24, h: 9, f: 600, hor: 100, cx: 0 };
+let DPR = 1;
 function resize() {
-    const dpr = window.devicePixelRatio || 1;
-    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(innerWidth * DPR);
+    canvas.height = Math.round(innerHeight * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     const H = innerHeight, Wd = innerWidth;
     // fit: near edge (y = 15, depth 9) at bottom, far baseline region near the top
     const fH = (H - 90) / (CAM.h / 9 - CAM.h / 37);
@@ -861,250 +1493,1305 @@ function resize() {
     CAM.f = Math.min(fH, fW);
     CAM.hor = H - 30 - CAM.f * CAM.h / 9;
     CAM.cx = Wd / 2;
+    if (FX) FX.sceneKey = '';
 }
 addEventListener('resize', resize);
-resize();
 
 function proj(x, y, z) {
     const d = Math.max(0.5, CAM.y - y);
     return { x: CAM.cx + CAM.f * x / d, y: CAM.hor + CAM.f * (CAM.h - z) / d, s: CAM.f / d };
 }
-function line3(a, b) { const p = proj(...a), q = proj(...b); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); }
-function poly3(pts, fill) { ctx.beginPath(); pts.forEach((p, i) => { const q = proj(...p); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); }); ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); }
+function line3(a, b, g = ctx) { const p = proj(...a), q = proj(...b); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); }
+function poly3(pts, fill, g = ctx) {
+    g.beginPath();
+    pts.forEach((p, i) => { const q = proj(...p); i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); });
+    g.closePath();
+    if (fill) { g.fillStyle = fill; g.fill(); }
+}
 
-// ---------- Visual layer (art pass v0.3). Pure drawing: reads game state, never changes gameplay ----------
-const FX = { trail: [], trailBall: null, sparks: [], lastSwing: {}, crowd: null, crowdKey: '' };
+// ---------- Visual layer (Grand Slam broadcast art pass v0.5). Pure drawing: reads game state, never changes gameplay ----------
+var FX = {
+    trail: [], trailBall: null, sparks: [], dust: [], rings: [], flashes: [],
+    sceneCache: null, sceneKey: '',
+    netWave: null, feedT: -9, ballSquashT: -9,
+    shakeMag: 0, shakeX: 0, shakeY: 0,
+    lastKmh: 0, lastKmhT: -9, lt: 0, realT: 0,
+    onHit(x, y, z, type, perfect, kmh, power) {
+        this.lastKmh = Math.round(kmh);
+        this.lastKmhT = game.t;
+        // Start outgoing ball trail cleanly from the exact racket contact point (no mid-air V-kink!)
+        this.trail = [{ x, y, z, t: game.t }];
+        const col = perfect ? '130,255,170' : (type === 'flat' ? '120,225,255' : '255,228,110');
+        this.rings.push({ x, y, z, t0: game.t, dur: perfect ? 0.34 : 0.24, maxR: perfect ? 0.85 : 0.55, col, perf: perfect });
+        const cnt = perfect ? 18 : (type === 'ai' ? 8 : 12);
+        for (let k = 0; k < cnt; k++) {
+            const a = visRand(0, Math.PI * 2), v = visRand(1.8, perfect ? 5.6 : 4.2);
+            this.sparks.push({ x, y, z, vx: Math.cos(a) * v, vy: visRand(-2.2, 2.2), vz: Math.sin(a) * v + 1.2, t0: game.t, dur: visRand(0.22, 0.38), col });
+        }
+        if (this.sparks.length > 52) this.sparks.splice(0, this.sparks.length - 52);
+        if (type !== 'ai') {
+            this.shakeMag = Math.max(this.shakeMag, (perfect ? 3.2 : 1.5) * clamp(power + 0.35, 0.4, 1.15));
+        }
+    },
+    onBounce(x, y, speed) {
+        this.ballSquashT = game.t;
+        const th = THEMES[COURT_THEME] || THEMES.hard;
+        const cnt = COURT_THEME === 'clay' ? 9 : 5;
+        for (let k = 0; k < cnt; k++) {
+            const a = visRand(0, Math.PI * 2), v = visRand(0.4, 1.6) * clamp(speed / 18, 0.5, 1.4);
+            this.dust.push({ x, y, z: 0.03, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: visRand(0.4, 1.3),
+                r: visRand(0.05, COURT_THEME === 'clay' ? 0.14 : 0.09), t0: game.t, dur: visRand(0.28, 0.52), col: th.dustRgb });
+        }
+        if (this.dust.length > 48) this.dust.splice(0, this.dust.length - 48);
+    },
+    onNet(x) {
+        this.netWave = { t0: game.t, x: clamp(x, -COURT.dblHalfW, COURT.dblHalfW) };
+        this.shakeMag = Math.max(this.shakeMag, 2.2);
+    },
+    onFeed() {
+        this.feedT = game.t;
+    },
+    addFootDust(x, y, vx, vy) {
+        const th = THEMES[COURT_THEME] || THEMES.hard;
+        this.dust.push({
+            x: x + visRand(-0.12, 0.12), y: y + visRand(-0.08, 0.08), z: 0.02,
+            vx: -vx * 0.15 + visRand(-0.4, 0.4), vy: -vy * 0.15 + visRand(-0.4, 0.4), vz: visRand(0.2, 0.6),
+            r: visRand(0.05, COURT_THEME === 'clay' ? 0.13 : 0.08), t0: game.t, dur: visRand(0.22, 0.38), col: th.dustRgb
+        });
+        if (this.dust.length > 48) this.dust.shift();
+    },
+};
+resize();
 
-function buildCrowd() {
-    // seats + spectators along the far stand, cached per window size
-    const key = innerWidth + 'x' + innerHeight;
-    if (FX.crowdKey === key) return;
-    FX.crowdKey = key;
-    const c = document.createElement('canvas'), dpr = window.devicePixelRatio || 1;
-    const top = 0, bot = proj(0, -15.5, 1.3).y;
-    c.width = innerWidth * dpr; c.height = Math.max(1, bot * dpr);
-    const g = c.getContext('2d'); g.scale(dpr, dpr);
-    const sg = g.createLinearGradient(0, top, 0, bot);
-    sg.addColorStop(0, '#0b1424'); sg.addColorStop(1, '#1b2b44');
-    g.fillStyle = sg; g.fillRect(0, 0, innerWidth, bot);
-    const rows = 9, cols = Math.ceil(innerWidth / 9);
-    const shirts = ['#e76f51', '#f4a261', '#e9c46a', '#2a9d8f', '#8ecae6', '#ffffff', '#c77dff', '#ef476f', '#06d6a0'];
-    for (let r = 0; r < rows; r++) {
-        const y = bot - 8 - r * (bot - 10) / rows;
-        for (let k = 0; k < cols; k++) {
-            if (Math.random() < 0.18) continue;
-            const x = k * 9 + (r % 2) * 4.5 + rand(-1, 1);
-            const sz = 2.2 + (rows - r) * 0.08;
-            g.globalAlpha = 0.45 + 0.4 * (1 - r / rows);
-            g.fillStyle = shirts[(Math.random() * shirts.length) | 0];
-            g.fillRect(x - sz, y - sz * 0.6, sz * 2, sz * 1.8);
-            g.fillStyle = ['#f2c9a0', '#c68642', '#8d5524', '#e0ac69'][(Math.random() * 4) | 0];
-            g.beginPath(); g.arc(x, y - sz * 1.3, sz * 0.8, 0, Math.PI * 2); g.fill();
+function drawUmpireAndBenches(g) {
+    // Grounded courtside umpire high chair on the left sideline (x = -7.1, y = 0)
+    const ux = -7.05, uy = 0.0;
+    const base = proj(ux, uy, 0), s = base.s;
+    // Shadow
+    g.fillStyle = 'rgba(0,0,0,.28)';
+    g.beginPath(); g.ellipse(base.x + 0.12 * s, base.y + 0.04 * s, 0.65 * s, 0.22 * s, 0, 0, Math.PI * 2); g.fill();
+    // Tripod metal legs
+    const fl = proj(ux - 0.35, uy + 0.35, 0), fr = proj(ux + 0.35, uy + 0.35, 0);
+    const bl = proj(ux - 0.35, uy - 0.35, 0), br = proj(ux + 0.35, uy - 0.35, 0);
+    const sl = proj(ux - 0.32, uy + 0.25, 1.85), sr = proj(ux + 0.32, uy + 0.25, 1.85);
+    const sbl = proj(ux - 0.32, uy - 0.25, 1.85), sbr = proj(ux + 0.32, uy - 0.25, 1.85);
+    g.strokeStyle = '#9aa8b8'; g.lineWidth = Math.max(1.5, 0.045 * s); g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(fl.x, fl.y); g.lineTo(sl.x, sl.y); g.moveTo(fr.x, fr.y); g.lineTo(sr.x, sr.y);
+    g.moveTo(bl.x, bl.y); g.lineTo(sbl.x, sbl.y); g.moveTo(br.x, br.y); g.lineTo(sbr.x, sbr.y);
+    // Ladder rungs
+    for (let z = 0.45; z < 1.75; z += 0.42) {
+        const a = proj(ux + 0.33, uy - 0.28, z), b = proj(ux + 0.33, uy + 0.28, z);
+        g.moveTo(a.x, a.y); g.lineTo(b.x, b.y);
+    }
+    g.stroke();
+    // Seat box + backrest
+    poly3([[ux - 0.36, uy - 0.32, 1.82], [ux + 0.36, uy - 0.32, 1.82], [ux + 0.36, uy + 0.32, 1.82], [ux - 0.36, uy + 0.32, 1.82]], '#1e2c3e', g);
+    poly3([[ux - 0.38, uy - 0.32, 1.82], [ux - 0.38, uy + 0.32, 1.82], [ux - 0.38, uy + 0.32, 2.45], [ux - 0.38, uy - 0.32, 2.45]], '#273950', g);
+    // Umpire silhouette
+    const uHead = proj(ux - 0.05, uy, 2.52), uTorso = proj(ux - 0.08, uy, 2.18);
+    g.fillStyle = '#182436';
+    g.beginPath(); g.ellipse(uTorso.x, uTorso.y, 0.22 * s, 0.28 * s, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#e5b890';
+    g.beginPath(); g.arc(uHead.x, uHead.y, 0.13 * s, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#f5f7fa';
+    g.beginPath(); g.arc(uHead.x, uHead.y - 0.03 * s, 0.14 * s, Math.PI, 0); g.fill();
+    // Sunshade canopy over chair
+    const c1 = proj(ux - 0.48, uy - 0.42, 2.85), c2 = proj(ux + 0.55, uy - 0.42, 2.95);
+    const c3 = proj(ux + 0.55, uy + 0.42, 2.95), c4 = proj(ux - 0.48, uy + 0.42, 2.85);
+    g.strokeStyle = '#9aa8b8'; g.lineWidth = Math.max(1.2, 0.035 * s);
+    g.beginPath(); g.moveTo(sbl.x, sbl.y); g.lineTo(c1.x, c1.y); g.moveTo(sl.x, sl.y); g.lineTo(c4.x, c4.y); g.stroke();
+    g.fillStyle = 'rgba(244,248,255,.92)';
+    g.beginPath(); g.moveTo(c1.x, c1.y); g.lineTo(c2.x, c2.y); g.lineTo(c3.x, c3.y); g.lineTo(c4.x, c4.y); g.closePath(); g.fill();
+
+    // Grounded courtside player benches + folded towel & cooler on left sideline
+    for (const by of [-3.6, 3.6]) {
+        const bx = -7.75;
+        const bp = proj(bx, by, 0), bs = bp.s;
+        // Ground shadow
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.beginPath(); g.ellipse(bp.x + 0.08 * bs, bp.y + 0.04 * bs, 0.42 * bs, 0.56 * bs * 0.42, 0, 0, Math.PI * 2); g.fill();
+        // 4 metal bench legs
+        g.strokeStyle = '#8b99ab'; g.lineWidth = Math.max(1.2, 0.032 * bs); g.lineCap = 'round';
+        g.beginPath();
+        for (const [lx, ly] of [[-0.25, -0.78], [0.25, -0.78], [-0.25, 0.78], [0.25, 0.78]]) {
+            const p0 = proj(bx + lx, by + ly, 0), p1 = proj(bx + lx, by + ly, 0.44);
+            g.moveTo(p0.x, p0.y); g.lineTo(p1.x, p1.y);
+        }
+        g.stroke();
+        // Bench seat + backrest
+        poly3([[bx - 0.28, by - 0.85, 0.44], [bx + 0.28, by - 0.85, 0.44], [bx + 0.28, by + 0.85, 0.44], [bx - 0.28, by + 0.85, 0.44]], '#2d4057', g);
+        poly3([[bx - 0.28, by - 0.85, 0.44], [bx - 0.28, by + 0.85, 0.44], [bx - 0.34, by + 0.85, 0.86], [bx - 0.34, by - 0.85, 0.86]], '#1e2e42', g);
+        // Folded white player towel on bench
+        poly3([[bx - 0.20, by - 0.24, 0.46], [bx + 0.20, by - 0.24, 0.46], [bx + 0.20, by + 0.22, 0.46], [bx - 0.20, by + 0.22, 0.46]], 'rgba(242,246,252,.85)', g);
+    }
+}
+
+function buildSceneCache() {
+    const Wd = innerWidth, H = innerHeight;
+    const key = Wd + 'x' + H + ':' + DPR + ':' + COURT_THEME + ':' + LANG;
+    if (FX.sceneKey === key && FX.sceneCache) return;
+    FX.sceneKey = key;
+
+    const c = document.createElement('canvas');
+    c.width = Math.round(Wd * DPR); c.height = Math.round(H * DPR);
+    const g = c.getContext('2d');
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    const th = THEMES[COURT_THEME] || THEMES.hard;
+    // Local deterministic PRNG for static stadium art so crowd/grain never flicker
+    let sd = 1337 + COURT_THEME.charCodeAt(0) * 97;
+    const sr = (a = 0, b = 1) => {
+        sd = (sd + 0x6D2B79F5) | 0;
+        let x = Math.imul(sd ^ (sd >>> 15), 1 | sd);
+        x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+        return a + (((x ^ (x >>> 14)) >>> 0) / 4294967296) * (b - a);
+    };
+
+    // 1) Stadium Sky
+    const wallTopY = proj(0, -15.5, 1.38).y;
+    const sky = g.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, th.sky[0]);
+    sky.addColorStop(0.28, th.sky[1]);
+    sky.addColorStop(0.65, th.sky[2]);
+    sky.addColorStop(1, th.sky[0]);
+    g.fillStyle = sky; g.fillRect(0, 0, Wd, H);
+
+    // 2) Architectural Tiered Stadium Stands (above back wall)
+    const standTop = Math.max(0, wallTopY - Math.max(66, H * 0.145));
+    const stGrad = g.createLinearGradient(0, standTop, 0, wallTopY);
+    stGrad.addColorStop(0, th.standTop);
+    stGrad.addColorStop(1, th.standBot);
+    g.fillStyle = stGrad;
+    g.fillRect(0, standTop, Wd, Math.max(1, wallTopY - standTop));
+
+    // Upper-deck canopy lip & structural stadium ribs
+    g.fillStyle = 'rgba(0,0,0,.38)';
+    g.fillRect(0, standTop, Wd, 5);
+    g.fillStyle = 'rgba(255,255,255,.07)';
+    g.fillRect(0, standTop + 5, Wd, 1.5);
+    const tierMidY = standTop + (wallTopY - standTop) * 0.44;
+    g.fillStyle = 'rgba(255,255,255,.06)';
+    for (let x = Wd * 0.08; x < Wd; x += Wd * 0.12) {
+        g.fillRect(x - 1.5, standTop, 3, wallTopY - standTop);
+    }
+
+    // Layered stylized spectators in lower & upper bowls
+    const shirts = COURT_THEME === 'grass'
+        ? ['#f5f7fa', '#e6edf5', '#2a5a42', '#5b3a70', '#d8c79a', '#8aa9c4', '#c96f63', '#3b6ea5']
+        : ['#e06a4d', '#f0a25a', '#e8c86c', '#2a9d8f', '#7ec4e6', '#f2f5fa', '#a985e8', '#e65a7b', '#4cc9a0'];
+    const skins = ['#f3cba5', '#d9a476', '#a87148', '#e7ba8c'];
+    const drawBowl = (y0, y1, rows, density) => {
+        const cols = Math.ceil(Wd / 8.5);
+        for (let r = 0; r < rows; r++) {
+            const frac = r / Math.max(1, rows - 1);
+            const ry = y1 - 4 - frac * (y1 - y0 - 8);
+            // subtle bench row shadow
+            g.fillStyle = 'rgba(0,0,0,.18)';
+            g.fillRect(0, ry + 1.5, Wd, 2);
+            for (let k = 0; k < cols; k++) {
+                if (sr() > density) continue;
+                const x = k * 8.5 + (r % 2) * 4.2 + sr(-1.1, 1.1);
+                const sz = 2.0 + (1 - frac) * 0.9;
+                g.globalAlpha = 0.36 + 0.44 * (1 - frac);
+                g.fillStyle = shirts[(sr() * shirts.length) | 0];
+                g.beginPath();
+                g.roundRect ? g.roundRect(x - sz, ry - sz * 0.7, sz * 2, sz * 1.9, 1.5) : g.rect(x - sz, ry - sz * 0.7, sz * 2, sz * 1.9);
+                g.fill();
+                g.fillStyle = skins[(sr() * skins.length) | 0];
+                g.beginPath(); g.arc(x, ry - sz * 1.25, sz * 0.72, 0, Math.PI * 2); g.fill();
+            }
+        }
+        g.globalAlpha = 1;
+    };
+    drawBowl(standTop + 8, tierMidY - 3, 4, 0.72);
+    // Mid-tier concrete fascia ribbon
+    g.fillStyle = '#0e1726';
+    g.fillRect(0, tierMidY - 3, Wd, 6);
+    g.fillStyle = th.wallAccent;
+    g.globalAlpha = 0.45;
+    g.fillRect(0, tierMidY - 1, Wd, 1.5);
+    g.globalAlpha = 1;
+    drawBowl(tierMidY + 5, wallTopY - 2, 5, 0.84);
+
+    // 3) Twin Stadium Floodlight Towers + Soft Volumetric Light Cones
+    for (const lx of [0.13, 0.87]) {
+        const px = Wd * lx, py = Math.max(10, standTop * 0.5 + 8);
+        // Volumetric beam cone down onto the court
+        g.save();
+        const beam = g.createLinearGradient(px, py, Wd * 0.5, H * 0.72);
+        beam.addColorStop(0, th.lightBeam);
+        beam.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = beam;
+        g.beginPath();
+        g.moveTo(px - 22, py); g.lineTo(px + 22, py);
+        g.lineTo(Wd * (lx < 0.5 ? 0.68 : 1.05), H * 0.85);
+        g.lineTo(Wd * (lx < 0.5 ? -0.05 : 0.32), H * 0.85);
+        g.closePath(); g.fill();
+        // Radial bloom around fixture
+        const gl = g.createRadialGradient(px, py, 2, px, py, Wd * 0.24);
+        gl.addColorStop(0, th.lightGlow);
+        gl.addColorStop(0.35, th.lightBeam);
+        gl.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = gl; g.fillRect(0, 0, Wd, H * 0.65);
+        // Fixture housing + LED bank
+        g.fillStyle = 'rgba(18,26,40,.9)';
+        g.fillRect(px - 26, py - 7, 52, 11);
+        g.fillStyle = '#fffce6';
+        for (let i = -2; i <= 2; i++) {
+            g.beginPath(); g.arc(px + i * 9, py - 1.5, 2.6, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+    }
+
+    // 4) Court Surround (Apron) with Perspective Depth Gradient + Surface Grain
+    const surFarY = proj(0, -15.5, 0).y, surNearY = proj(0, 23, 0).y;
+    const surG = g.createLinearGradient(0, surFarY, 0, surNearY);
+    surG.addColorStop(0, th.surroundFar);
+    surG.addColorStop(1, th.surroundNear);
+    poly3([[-60, -15.5, 0], [60, -15.5, 0], [60, 23, 0], [-60, 23, 0]], surG, g);
+
+    // 5) Back Wall + LED Perimeter Fascia + Speed Radar Bezel
+    poly3([[-60, -15.5, 0], [60, -15.5, 0], [60, -15.5, 1.38], [-60, -15.5, 1.38]], th.wallBg, g);
+    const wa = proj(-60, -15.5, 1.38), wb = proj(60, -15.5, 0), wm = proj(0, -15.5, 0.66);
+    // Wall top rail & subtle gloss
+    g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(wa.x, wa.y, wb.x - wa.x, 2);
+    g.fillStyle = th.wallAccent; g.globalAlpha = 0.55;
+    g.fillRect(wa.x, wa.y + 3, wb.x - wa.x, 1.5);
+    g.globalAlpha = 1;
+    // Ambient occlusion shadow at the base of the back wall
+    const wBase = proj(0, -15.5, 0), wShad = proj(0, -14.4, 0);
+    const ao = g.createLinearGradient(0, wBase.y, 0, wShad.y);
+    ao.addColorStop(0, 'rgba(0,0,0,.38)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = ao; g.fillRect(0, wBase.y, Wd, Math.max(2, wShad.y - wBase.y));
+
+    // LED center tournament banner
+    poly3([[-3.2, -15.5, 0.22], [3.2, -15.5, 0.22], [3.2, -15.5, 1.06], [-3.2, -15.5, 1.06]], 'rgba(5,12,24,.58)', g);
+    g.fillStyle = 'rgba(255,255,255,.9)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 ' + Math.max(9.5, 0.44 * wm.s) + 'px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+    g.fillText(t('ACE  ·  网球手感原型  ·  RALLY'), wm.x, wm.y);
+    g.textBaseline = 'alphabetic';
+
+    // Recessed Speed Radar LED box on right-center back wall (x: 3.6..6.1)
+    poly3([[3.6, -15.5, 0.2], [6.2, -15.5, 0.2], [6.2, -15.5, 1.08], [3.6, -15.5, 1.08]], '#08101c', g);
+    const rb1 = proj(3.6, -15.5, 1.08), rb2 = proj(6.2, -15.5, 0.2);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1;
+    g.strokeRect(rb1.x, rb1.y, rb2.x - rb1.x, rb2.y - rb1.y);
+
+    // 6) Inner Playing Court Surface
+    const W = COURT.dblHalfW, B = COURT.base, S = COURT.halfW, SV = COURT.service;
+    const far = proj(0, -B, 0), near = proj(0, B, 0);
+    const cg = g.createLinearGradient(0, far.y, 0, near.y);
+    cg.addColorStop(0, th.courtFar);
+    cg.addColorStop(0.5, th.courtMid);
+    cg.addColorStop(1, th.courtNear);
+
+    g.save();
+    poly3([[-W, -B, 0], [W, -B, 0], [W, B, 0], [-W, B, 0]], cg, g);
+    g.clip();
+
+    // Theme-specific surface craftsmanship (clipped inside the court)
+    if (th.grain === 'grass') {
+        // Authentic mowed Wimbledon lawn stripes in true 3D perspective
+        const stripes = 14, dy = (2 * B) / stripes;
+        for (let i = 0; i < stripes; i += 2) {
+            const y0 = -B + i * dy, y1 = y0 + dy;
+            poly3([[-W, y0, 0], [W, y0, 0], [W, y1, 0], [-W, y1, 0]], 'rgba(255,255,255,.065)', g);
+        }
+        // Subtle worn turf at baselines
+        for (const yy of [-B + 0.55, B - 0.55]) {
+            const p = proj(0, yy, 0);
+            const wg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 2.9 * p.s);
+            wg.addColorStop(0, th.wearCol); wg.addColorStop(1, 'rgba(186,158,102,0)');
+            g.fillStyle = wg; g.beginPath(); g.ellipse(p.x, p.y, 2.9 * p.s, 0.65 * p.s, 0, 0, Math.PI * 2); g.fill();
+        }
+    } else {
+        // Subtle acrylic / crushed-brick clay grain speckles
+        const count = th.grain === 'clay' ? 900 : 500;
+        for (let i = 0; i < count; i++) {
+            const gx = sr(-W, W), gy = sr(-B, B);
+            const q = proj(gx, gy, 0);
+            const light = sr() > 0.5;
+            g.fillStyle = th.grain === 'clay'
+                ? (light ? 'rgba(255,212,176,.09)' : 'rgba(65,18,6,.08)')
+                : (light ? 'rgba(255,255,255,.045)' : 'rgba(6,16,38,.045)');
+            const sz = Math.max(1, 0.045 * q.s);
+            g.fillRect(q.x, q.y, sz, sz * 0.65);
         }
     }
-    g.globalAlpha = 1;
-    FX.crowd = c;
+
+    // Subtle doubles-alley tonal band (helps singles vs doubles readability)
+    poly3([[-W, -B, 0], [-S, -B, 0], [-S, B, 0], [-W, B, 0]], th.alleyTint, g);
+    poly3([[S, -B, 0], [W, -B, 0], [W, B, 0], [S, B, 0]], th.alleyTint, g);
+
+    // Overhead stadium floodlight specular sheen across court center
+    const midP = proj(0, 0.8, 0);
+    const sheen = g.createRadialGradient(midP.x, midP.y, 0, midP.x, midP.y, 7.2 * midP.s);
+    sheen.addColorStop(0, 'rgba(255,255,255,.10)');
+    sheen.addColorStop(0.55, 'rgba(255,255,255,.03)');
+    sheen.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen; g.fillRect(0, 0, Wd, H);
+
+    // Subtle baseline footwork scuff / wear
+    for (const yy of [-B + 0.9, B - 0.9]) {
+        const p = proj(0, yy, 0);
+        const wg = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, 2.3 * p.s);
+        wg.addColorStop(0, th.wearCol); wg.addColorStop(1, 'rgba(255,255,255,0)');
+        g.fillStyle = wg; g.beginPath(); g.ellipse(p.x, p.y, 2.3 * p.s, 0.68 * p.s, 0, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+
+    // 7) Crisp Painted Perspective Court Lines (base lines slightly thicker like real courts)
+    const lines = [
+        [[-W, -B], [W, -B], 1.45], [[-W, B], [W, B], 1.45],
+        [[-W, -B], [-W, B], 1.05], [[W, -B], [W, B], 1.05],
+        [[-S, -B], [-S, B], 1.0], [[S, -B], [S, B], 1.0],
+        [[-S, -SV], [S, -SV], 1.0], [[-S, SV], [S, SV], 1.0],
+        [[0, -SV], [0, SV], 0.95],
+        [[0, -B], [0, -B + 0.34], 1.0], [[0, B], [0, B - 0.34], 1.0],
+    ];
+    g.lineCap = 'butt';
+    for (const pass of [0, 1]) {
+        for (const [u, v, mul] of lines) {
+            const p = proj(u[0], u[1], 0), q = proj(v[0], v[1], 0);
+            const w = 0.052 * mul * (p.s + q.s) / 2;
+            g.strokeStyle = pass ? th.lineCol : th.lineGlow;
+            g.lineWidth = pass ? Math.max(1.3, w) : Math.max(4, w * 3.4);
+            g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.stroke();
+        }
+    }
+
+    // 8) Net Ground Shadow (soft cast shadow directly beneath the net tape)
+    const netW = COURT.dblHalfW + 0.9;
+    const ns0 = proj(0, 0, 0), ns1 = proj(0, 0.62, 0);
+    const nsg = g.createLinearGradient(0, ns0.y, 0, ns1.y);
+    nsg.addColorStop(0, 'rgba(0,0,0,.32)');
+    nsg.addColorStop(1, 'rgba(0,0,0,0)');
+    poly3([[-netW, 0, 0], [netW, 0, 0], [netW, 0.62, 0], [-netW, 0.62, 0]], nsg, g);
+
+    // 9) Courtside Architecture (Umpire High Chair + Player Benches)
+    drawUmpireAndBenches(g);
+
+    // 10) Subtle Cinema Corner Vignette (baked static for zero per-frame gradient cost!)
+    const vig = g.createRadialGradient(Wd / 2, H * 0.56, Math.min(Wd, H) * 0.38, Wd / 2, H * 0.56, Math.max(Wd, H) * 0.82);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,.38)');
+    g.fillStyle = vig; g.fillRect(0, 0, Wd, H);
+
+    FX.sceneCache = c;
 }
 
 function drawCourt() {
     const Wd = innerWidth, H = innerHeight;
-    // night sky + stadium lights
-    const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, '#0a1222'); sky.addColorStop(0.5, '#14243c'); sky.addColorStop(1, '#0d1a2b');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, Wd, H);
-    buildCrowd();
-    if (FX.crowd) ctx.drawImage(FX.crowd, 0, 0, Wd, FX.crowd.height / (window.devicePixelRatio || 1));
-    for (const lx of [0.12, 0.88]) {
-        const gl = ctx.createRadialGradient(Wd * lx, 10, 0, Wd * lx, 10, Wd * 0.35);
-        gl.addColorStop(0, 'rgba(255,250,220,.35)'); gl.addColorStop(1, 'rgba(255,250,220,0)');
-        ctx.fillStyle = gl; ctx.fillRect(0, 0, Wd, H);
-    }
-    // back wall with banner
-    poly3([[-60, -15.5, 0], [60, -15.5, 0], [60, -15.5, 1.3], [-60, -15.5, 1.3]], '#123a2b');
-    const a = proj(-60, -15.5, 1.3), b = proj(60, -15.5, 0), m = proj(0, -15.5, 0.62);
-    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(a.x, a.y + 2, b.x - a.x, 2);
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = '800 ' + Math.max(10, 0.6 * m.s) + 'px system-ui, sans-serif';
-    ctx.fillText(t('ACE  ·  网球手感原型  ·  RALLY'), m.x, m.y);
+    buildSceneCache();
+    ctx.drawImage(FX.sceneCache, 0, 0, Wd, H);
+
+    // Live LED Speed Radar readout on back wall
+    const rm = proj(4.9, -15.5, 0.65);
+    const fresh = game.t - FX.lastKmhT < 1.8 && FX.lastKmh > 0;
+    const sz = Math.max(9, 0.42 * rm.s);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + sz + 'px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.fillStyle = fresh ? (FX.lastKmh >= 105 ? '#d8f232' : '#7ee8ff') : 'rgba(180,205,235,.48)';
+    const spdTxt = FX.lastKmh > 0 ? (FX.lastKmh + ' KM/H') : '--- KM/H';
+    ctx.fillText(spdTxt, rm.x, rm.y);
     ctx.textBaseline = 'alphabetic';
-    // surround (green hard court) with depth shading
-    poly3([[-60, -15.5, 0], [60, -15.5, 0], [60, 23, 0], [-60, 23, 0]], '#2e7d5b');
-    const W = COURT.dblHalfW, B = COURT.base, S = COURT.halfW, SV = COURT.service;
-    // court (blue hard court) with a light falloff toward the far end
-    const far = proj(0, -B, 0), near = proj(0, B, 0);
-    const cg = ctx.createLinearGradient(0, far.y, 0, near.y);
-    cg.addColorStop(0, '#2c5d9c'); cg.addColorStop(1, '#3b78c2');
-    poly3([[-W, -B, 0], [W, -B, 0], [W, B, 0], [-W, B, 0]], cg);
-    // subtle wear in front of each baseline
-    for (const yy of [-B + 0.9, B - 0.9]) {
-        const p = proj(0, yy, 0);
-        const wg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 2.2 * p.s);
-        wg.addColorStop(0, 'rgba(255,255,255,.07)'); wg.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = wg; ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.2 * p.s, 0.7 * p.s, 0, 0, Math.PI * 2); ctx.fill();
-    }
-    // lines: soft glow pass then crisp pass, width scales with depth
-    const lines = [
-        [[-W, -B], [W, -B]], [[-W, B], [W, B]], [[-W, -B], [-W, B]], [[W, -B], [W, B]],
-        [[-S, -B], [-S, B]], [[S, -B], [S, B]], [[-S, -SV], [S, -SV]], [[-S, SV], [S, SV]],
-        [[0, -SV], [0, SV]], [[0, -B], [0, -B + 0.3]], [[0, B], [0, B - 0.3]],
-    ];
-    ctx.lineCap = 'round';
-    for (const pass of [0, 1]) {
-        for (const [u, v] of lines) {
-            const p = proj(u[0], u[1], 0), q = proj(v[0], v[1], 0);
-            const w = 0.05 * (p.s + q.s) / 2;
-            ctx.strokeStyle = pass ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.18)';
-            ctx.lineWidth = pass ? Math.max(1.2, w) : Math.max(4, w * 3.5);
-            ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-        }
+
+    // Occasional subtle stadium camera flashes in the stands during live play
+    for (const fl of FX.flashes) {
+        const a = Math.sin(((FX.realT - fl.t0) / fl.dur) * Math.PI);
+        if (a <= 0) continue;
+        ctx.fillStyle = 'rgba(255,252,235,' + (0.75 * a) + ')';
+        ctx.beginPath(); ctx.arc(fl.x, fl.y, 2.2 + 2.6 * a, 0, Math.PI * 2); ctx.fill();
     }
 }
 
 function drawNet() {
-    const W = COURT.dblHalfW + 0.9, top = x => COURT.netH + (COURT.netPostH - COURT.netH) * Math.abs(x) / W;
-    poly3([[-W, 0, 0], [W, 0, 0], [W, 0, COURT.netPostH], [0, 0, COURT.netH], [-W, 0, COURT.netPostH]], 'rgba(10,14,20,.35)');
-    // mesh
-    ctx.strokeStyle = 'rgba(230,235,240,.22)'; ctx.lineWidth = 1; ctx.beginPath();
-    for (let x = -W; x <= W + 1e-6; x += 0.25) line3([x, 0, 0], [x, 0, top(x)]);
-    for (let z = 0.12; z < COURT.netPostH; z += 0.12) {
-        // horizontal strands clipped under the sagging tape
+    const W = COURT.dblHalfW + 0.9;
+    const top = x => COURT.netH + (COURT.netPostH - COURT.netH) * Math.abs(x) / W;
+    // Damped net ripple when struck by a ball
+    let waveAmp = 0, waveX = 0, wavePh = 0;
+    if (FX.netWave) {
+        const age = game.t - FX.netWave.t0;
+        if (age >= 0 && age < 0.6) {
+            waveAmp = Math.exp(-age * 6.5) * 0.14;
+            waveX = FX.netWave.x;
+            wavePh = age * 46;
+        } else { FX.netWave = null; }
+    }
+    const ny = (x, z) => waveAmp ? Math.sin(wavePh - Math.abs(x - waveX) * 1.4) * waveAmp * Math.exp(-Math.abs(x - waveX) * 0.28) * (z / COURT.netPostH) : 0;
+
+    // Translucent dark mesh backing
+    poly3([[-W, 0, 0], [W, 0, 0], [W, 0, COURT.netPostH], [0, ny(0, COURT.netH), COURT.netH], [-W, 0, COURT.netPostH]], 'rgba(8,12,18,.34)');
+
+    // Perspective mesh strands
+    ctx.strokeStyle = 'rgba(235,242,248,.23)'; ctx.lineWidth = 0.9; ctx.beginPath();
+    for (let x = -W; x <= W + 1e-6; x += 0.24) {
+        const tx = top(x);
+        line3([x, 0, 0], [x, ny(x, tx), tx]);
+    }
+    for (let z = 0.11; z < COURT.netPostH; z += 0.11) {
         const xm = z <= COURT.netH ? W : W * (COURT.netPostH - z) / (COURT.netPostH - COURT.netH);
-        if (z > COURT.netH) { line3([-W, 0, z], [-W + (W - xm), 0, z]); line3([W - (W - xm), 0, z], [W, 0, z]); }
-        else line3([-W, 0, z], [W, 0, z]);
+        if (z > COURT.netH) {
+            line3([-W, 0, z], [-W + (W - xm), ny(-W + (W - xm), z), z]);
+            line3([W - (W - xm), ny(W - (W - xm), z), z], [W, 0, z]);
+        } else {
+            const segs = waveAmp ? 12 : 2;
+            for (let i = 0; i < segs; i++) {
+                const x0 = -W + (2 * W * i) / segs, x1 = -W + (2 * W * (i + 1)) / segs;
+                line3([x0, ny(x0, z), z], [x1, ny(x1, z), z]);
+            }
+        }
     }
     ctx.stroke();
-    // tape + centre strap + posts
+
+    // Top white canvas tape (with dark underside seam for crisp 3D depth)
     const p0 = proj(0, 0, COURT.netH);
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, 0.07 * p0.s); ctx.beginPath();
-    line3([-W, 0, COURT.netPostH], [0, 0, COURT.netH]); line3([0, 0, COURT.netH], [W, 0, COURT.netPostH]); ctx.stroke();
-    ctx.lineWidth = Math.max(2, 0.05 * p0.s); ctx.beginPath(); line3([0, 0, 0], [0, 0, COURT.netH]); ctx.stroke();
+    const tapeSegs = waveAmp ? 16 : 2;
+    const strokeTape = (zOff, col, lw) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'butt'; ctx.beginPath();
+        for (let i = 0; i <= tapeSegs; i++) {
+            const x = -W + (2 * W * i) / tapeSegs, z = top(x) + zOff;
+            const q = proj(x, ny(x, z), z);
+            i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+        }
+        ctx.stroke();
+    };
+    strokeTape(-0.025, 'rgba(15,22,32,.48)', Math.max(2.5, 0.05 * p0.s));
+    strokeTape(0, '#f8fafc', Math.max(3.5, 0.075 * p0.s));
+    strokeTape(0.015, 'rgba(255,255,255,.95)', Math.max(1.2, 0.02 * p0.s));
+
+    // Centre anchor strap
+    ctx.strokeStyle = '#eef2f7'; ctx.lineWidth = Math.max(2.2, 0.048 * p0.s);
+    ctx.beginPath(); line3([0, 0, 0], [0, ny(0, COURT.netH), COURT.netH]); ctx.stroke();
+    const anc = proj(0, 0, 0);
+    ctx.fillStyle = '#c8d2de'; ctx.beginPath(); ctx.arc(anc.x, anc.y, Math.max(2, 0.04 * anc.s), 0, Math.PI * 2); ctx.fill();
+
+    // Pro graphite net posts + pulley caps + crank handle
     for (const sx of [-W, W]) {
-        const a = proj(sx, 0, 0), b = proj(sx, 0, COURT.netPostH + 0.05);
-        ctx.strokeStyle = '#1b1f27'; ctx.lineWidth = Math.max(4, 0.1 * a.s);
+        const a = proj(sx, 0, 0), b = proj(sx, 0, COURT.netPostH + 0.06);
+        // Post base plate
+        ctx.fillStyle = 'rgba(0,0,0,.4)';
+        ctx.beginPath(); ctx.ellipse(a.x, a.y, 0.12 * a.s, 0.045 * a.s, 0, 0, Math.PI * 2); ctx.fill();
+        // Metallic shaft
+        ctx.strokeStyle = '#18202c'; ctx.lineWidth = Math.max(4.5, 0.11 * a.s); ctx.lineCap = 'butt';
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-        ctx.fillStyle = '#d9dee6'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(2.5, 0.06 * a.s), 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = Math.max(1.2, 0.025 * a.s);
+        ctx.beginPath(); ctx.moveTo(a.x - 0.02 * a.s, a.y); ctx.lineTo(b.x - 0.02 * a.s, b.y); ctx.stroke();
+        // Top cap
+        ctx.fillStyle = '#dce4ee'; ctx.beginPath(); ctx.arc(b.x, b.y, Math.max(2.8, 0.065 * a.s), 0, Math.PI * 2); ctx.fill();
     }
 }
 
 function drawShadow(x, y, r, alpha) {
     const p = proj(x, y, 0);
-    const rx = r * p.s, ry = r * p.s * 0.35;
-    if (rx < 0.5) return;
-    ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, ry / rx);
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-    g.addColorStop(0, 'rgba(0,0,0,' + (alpha || 0.45) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+    const rx = r * p.s, ry = r * p.s * 0.34;
+    if (rx < 0.6) return;
+    // Fast layered soft shadow (no per-frame radialGradient allocation!)
+    const a = alpha || 0.42;
+    ctx.fillStyle = 'rgba(0,0,0,' + (a * 0.45) + ')';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + (a * 0.6) + ')';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, rx * 0.62, ry * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+}
+
+// ---------- Sculpted Stylized Athletic Character Renderer (v0.6) ----------
+const INK = 'rgba(16, 24, 42, 0.48)';
+
+function drawTaperedLimb(a, b, rA, rB, fill, shade, inkW, bulge = 0) {
+    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+    if (len < 0.5) {
+        ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(a.x, a.y, Math.max(rA, rB), 0, Math.PI * 2); ctx.fill();
+        return;
+    }
+    const ang = Math.atan2(dy, dx);
+    const nx = -dy / len, ny = dx / len;
+    const mx = (a.x + b.x) * 0.5, my = (a.y + b.y) * 0.5, rM = (rA + rB) * 0.5 + bulge;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(a.x, a.y, rA, ang + Math.PI * 0.5, ang - Math.PI * 0.5, false);
+    ctx.quadraticCurveTo(mx - nx * rM, my - ny * rM, b.x - nx * rB, b.y - ny * rB);
+    ctx.arc(b.x, b.y, rB, ang - Math.PI * 0.5, ang + Math.PI * 0.5, false);
+    ctx.quadraticCurveTo(mx + nx * rM, my + ny * rM, a.x + nx * rA, a.y + ny * rA);
+    ctx.closePath();
+
+    if (shade) {
+        // Smooth cylindrical 3D cross-limb lighting gradient (no harsh seam stripe!)
+        const rm = Math.max(rA, rB);
+        const lg = ctx.createLinearGradient(mx - rm, my, mx + rm, my);
+        lg.addColorStop(0, fill);
+        lg.addColorStop(0.58, fill);
+        lg.addColorStop(1, shade);
+        ctx.fillStyle = lg;
+    } else {
+        ctx.fillStyle = fill;
+    }
+    ctx.fill();
+    if (inkW > 0.35) {
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW; ctx.stroke();
+    }
     ctx.restore();
 }
 
-function limb(a, b, w, color) {
-    ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+function drawShoe(f, s, kit, facing, isLeft, lift, inkW) {
+    const dir = isLeft ? -1 : 1;
+    // Grounded individual shoe shadow when near the court
+    if (lift < 0.08) {
+        ctx.fillStyle = 'rgba(0,0,0,' + (0.28 * (1 - lift / 0.08)) + ')';
+        ctx.beginPath(); ctx.ellipse(f.x, f.y + 0.015 * s, 0.11 * s, 0.042 * s, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(f.x, f.y);
+    const w = 0.105 * s, h = 0.056 * s;
+    // Outsole rubber tread
+    ctx.fillStyle = '#1b2230';
+    ctx.beginPath();
+    ctx.ellipse(dir * 0.01 * s, -0.004 * s, w * 1.02, h * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Chunky sculpted white athletic midsole
+    ctx.fillStyle = '#f5f8fc';
+    ctx.beginPath();
+    ctx.moveTo(-w, -0.012 * s);
+    ctx.quadraticCurveTo(0, 0.025 * s, w, -0.012 * s);
+    ctx.quadraticCurveTo(w * 0.95, -h * 0.95, 0, -h * 0.9);
+    ctx.quadraticCurveTo(-w * 0.95, -h * 0.95, -w, -0.012 * s);
+    ctx.closePath(); ctx.fill();
+    // Sculpted colored shoe upper
+    ctx.fillStyle = kit.shoe;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.92, -0.024 * s);
+    ctx.quadraticCurveTo(0, -0.005 * s, w * 0.92, -0.024 * s);
+    ctx.quadraticCurveTo(w * 0.85, -h * 1.48, dir * 0.01 * s, -h * 1.48);
+    ctx.quadraticCurveTo(-w * 0.85, -h * 1.48, -w * 0.92, -0.024 * s);
+    ctx.closePath(); ctx.fill();
+    // Crisp white athletic side-stripe
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = Math.max(1, 0.018 * s); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-w * 0.45, -h * 0.72); ctx.quadraticCurveTo(0, -h * 0.5, w * 0.48, -h * 0.88); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.9;
+    ctx.beginPath();
+    ctx.ellipse(0, -h * 0.55, w, h * 0.92, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawLeg(hip, knee, ankle, foot, s, kit, facing, isLeft, lift, inkW) {
+    // Seamless 2-pass sculpted leg (outer ink silhouette first, then continuous shaded skin so knee has zero seam!)
+    const sockTop = { x: knee.x + (ankle.x - knee.x) * 0.64, y: knee.y + (ankle.y - knee.y) * 0.64 };
+    drawTaperedLimb(hip, knee, 0.078 * s + inkW * 0.75, 0.056 * s + inkW * 0.75, INK, null, 0, 0.007 * s);
+    drawTaperedLimb(knee, sockTop, 0.055 * s + inkW * 0.75, 0.044 * s + inkW * 0.75, INK, null, 0, 0.010 * s);
+    drawTaperedLimb(hip, knee, 0.078 * s, 0.056 * s, kit.skin, kit.skinShade, 0, 0.007 * s);
+    drawTaperedLimb(knee, sockTop, 0.055 * s, 0.044 * s, kit.skin, kit.skinShade, 0, 0.010 * s);
+    // Subtle knee highlight
+    ctx.fillStyle = 'rgba(255,248,240,.22)';
+    ctx.beginPath(); ctx.arc(knee.x - 0.012 * s, knee.y - 0.01 * s, 0.024 * s, 0, Math.PI * 2); ctx.fill();
+    // Ribbed athletic crew sock with twin kit-colored stripes
+    drawTaperedLimb(sockTop, foot, 0.047 * s, 0.042 * s, '#f7fafe', '#dbe3ef', inkW);
+    const sx = sockTop.x + (foot.x - sockTop.x) * 0.26, sy = sockTop.y + (foot.y - sockTop.y) * 0.26;
+    ctx.strokeStyle = kit.shirt; ctx.lineWidth = Math.max(1.2, 0.018 * s);
+    ctx.beginPath(); ctx.moveTo(sx - 0.041 * s, sy); ctx.lineTo(sx + 0.041 * s, sy); ctx.stroke();
+    // Detailed tennis shoe
+    drawShoe(foot, s, kit, facing, isLeft, lift, inkW);
+}
+
+function drawBottoms(P3, s, kit, twist, stride, inkW) {
+    const wl = P3(-0.165, 0.98, -twist * 0.25), wr = P3(0.165, 0.98, twist * 0.25);
+    const wm = P3(0, 0.96);
+    if (kit.bottom === 'skirt') {
+        // Tailored pleated tennis skirt with subtle motion flare
+        const flare = 0.04 + Math.abs(stride) * 0.03;
+        const hemL = P3(-0.22 - flare, 0.69, -twist * 0.2), hemR = P3(0.22 + flare, 0.69, twist * 0.2);
+        const hemM = P3(0, 0.67);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(wl.x, wl.y);
+        ctx.quadraticCurveTo(wm.x, wm.y + 0.02 * s, wr.x, wr.y);
+        ctx.quadraticCurveTo(wr.x + 0.05 * s, (wr.y + hemR.y) * 0.5, hemR.x, hemR.y);
+        ctx.quadraticCurveTo(hemM.x, hemM.y + 0.025 * s, hemL.x, hemL.y);
+        ctx.quadraticCurveTo(wl.x - 0.05 * s, (wl.y + hemL.y) * 0.5, wl.x, wl.y);
+        ctx.closePath();
+        const sg = ctx.createLinearGradient(hemL.x, 0, hemR.x, 0);
+        sg.addColorStop(0, kit.shortsLight);
+        sg.addColorStop(0.55, kit.shorts);
+        sg.addColorStop(1, kit.shorts);
+        ctx.fillStyle = sg; ctx.fill();
+        ctx.clip();
+        // Crisp pleated folds
+        const pleats = 5;
+        for (let i = 0; i < pleats; i++) {
+            const f0 = i / pleats, f1 = (i + 0.5) / pleats;
+            const tx = wl.x + (wr.x - wl.x) * f0, ty = wl.y + (wr.y - wl.y) * f0;
+            const bx0 = hemL.x + (hemR.x - hemL.x) * f0, by0 = hemL.y + (hemR.y - hemL.y) * f0;
+            const bx1 = hemL.x + (hemR.x - hemL.x) * f1, by1 = hemL.y + (hemR.y - hemL.y) * f1;
+            ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.16)';
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx0, by0 + 4); ctx.lineTo(bx1, by1 + 4); ctx.closePath(); ctx.fill();
+        }
+        // Crisp white athletic hem ribbon
+        ctx.strokeStyle = kit.trim; ctx.lineWidth = Math.max(1.6, 0.026 * s);
+        ctx.beginPath(); ctx.moveTo(hemL.x, hemL.y - 0.02 * s); ctx.quadraticCurveTo(hemM.x, hemM.y + 0.005 * s, hemR.x, hemR.y - 0.02 * s); ctx.stroke();
+        ctx.restore();
+        // Outer crisp contour
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW;
+        ctx.beginPath();
+        ctx.moveTo(wl.x, wl.y);
+        ctx.quadraticCurveTo(wm.x, wm.y + 0.02 * s, wr.x, wr.y);
+        ctx.quadraticCurveTo(wr.x + 0.05 * s, (wr.y + hemR.y) * 0.5, hemR.x, hemR.y);
+        ctx.quadraticCurveTo(hemM.x, hemM.y + 0.025 * s, hemL.x, hemL.y);
+        ctx.quadraticCurveTo(wl.x - 0.05 * s, (wl.y + hemL.y) * 0.5, wl.x, wl.y);
+        ctx.closePath(); ctx.stroke();
+    } else {
+        // Tailored athletic pro shorts with contoured hems + side piping
+        const hemL = P3(-0.20, 0.70, -twist * 0.2), hemR = P3(0.20, 0.70, twist * 0.2);
+        const inL = P3(-0.03, 0.72), inR = P3(0.03, 0.72), crotch = P3(0, 0.80);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(wl.x, wl.y); ctx.lineTo(wr.x, wr.y);
+        ctx.quadraticCurveTo(wr.x + 0.035 * s, (wr.y + hemR.y) * 0.5, hemR.x, hemR.y);
+        ctx.quadraticCurveTo((hemR.x + inR.x) * 0.5, hemR.y + 0.015 * s, inR.x, inR.y);
+        ctx.lineTo(crotch.x, crotch.y); ctx.lineTo(inL.x, inL.y);
+        ctx.quadraticCurveTo((hemL.x + inL.x) * 0.5, hemL.y + 0.015 * s, hemL.x, hemL.y);
+        ctx.quadraticCurveTo(wl.x - 0.035 * s, (wl.y + hemL.y) * 0.5, wl.x, wl.y);
+        ctx.closePath();
+        const sg = ctx.createLinearGradient(hemL.x, 0, hemR.x, 0);
+        sg.addColorStop(0, kit.shortsLight); sg.addColorStop(0.65, kit.shorts); sg.addColorStop(1, kit.shorts);
+        ctx.fillStyle = sg; ctx.fill();
+        ctx.clip();
+        // Right-side shade + side stripes
+        ctx.fillStyle = 'rgba(0,0,0,.12)';
+        ctx.fillRect(crotch.x + 0.04 * s, wr.y - 4, hemR.x - crotch.x + 10, hemR.y - wr.y + 12);
+        ctx.strokeStyle = kit.shirt; ctx.lineWidth = Math.max(1.5, 0.028 * s);
+        ctx.beginPath();
+        ctx.moveTo(wl.x + 0.015 * s, wl.y); ctx.lineTo(hemL.x + 0.02 * s, hemL.y);
+        ctx.moveTo(wr.x - 0.015 * s, wr.y); ctx.lineTo(hemR.x - 0.02 * s, hemR.y);
+        ctx.stroke();
+        ctx.restore();
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW;
+        ctx.beginPath();
+        ctx.moveTo(wl.x, wl.y); ctx.lineTo(wr.x, wr.y);
+        ctx.quadraticCurveTo(wr.x + 0.035 * s, (wr.y + hemR.y) * 0.5, hemR.x, hemR.y);
+        ctx.quadraticCurveTo((hemR.x + inR.x) * 0.5, hemR.y + 0.015 * s, inR.x, inR.y);
+        ctx.lineTo(crotch.x, crotch.y); ctx.lineTo(inL.x, inL.y);
+        ctx.quadraticCurveTo((hemL.x + inL.x) * 0.5, hemL.y + 0.015 * s, hemL.x, hemL.y);
+        ctx.quadraticCurveTo(wl.x - 0.035 * s, (wl.y + hemL.y) * 0.5, wl.x, wl.y);
+        ctx.closePath(); ctx.stroke();
+    }
+}
+
+function drawTorso(P3, s, kit, facing, twist, inkW) {
+    const shl = P3(-0.22, 1.41, -twist), shr = P3(0.22, 1.41, twist);
+    const neckL = P3(-0.085, 1.45), neckR = P3(0.085, 1.45), neckM = P3(0, 1.425);
+    const wl = P3(-0.165, 0.96, -twist * 0.25), wr = P3(0.165, 0.96, twist * 0.25), wm = P3(0, 0.945);
+    const ribL = P3(-0.185, 1.18, -twist * 0.5), ribR = P3(0.185, 1.18, twist * 0.5);
+
+    const torsoPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(neckL.x, neckL.y);
+        ctx.quadraticCurveTo(neckM.x, neckM.y + 0.025 * s, neckR.x, neckR.y);
+        ctx.quadraticCurveTo(shr.x - 0.03 * s, shr.y - 0.03 * s, shr.x, shr.y);
+        ctx.quadraticCurveTo(ribR.x, ribR.y, wr.x, wr.y);
+        ctx.quadraticCurveTo(wm.x, wm.y + 0.028 * s, wl.x, wl.y);
+        ctx.quadraticCurveTo(ribL.x, ribL.y, shl.x, shl.y);
+        ctx.quadraticCurveTo(shl.x + 0.03 * s, shl.y - 0.03 * s, neckL.x, neckL.y);
+        ctx.closePath();
+    };
+
+    ctx.save();
+    torsoPath();
+    const tg = ctx.createLinearGradient(shl.x, shl.y, shr.x, wr.y);
+    tg.addColorStop(0, kit.shirtLight);
+    tg.addColorStop(0.55, kit.shirt);
+    tg.addColorStop(1, kit.shirtDark);
+    ctx.fillStyle = tg; ctx.fill();
+    ctx.clip();
+
+    // Dynamic V-chevron / athletic pro jersey graphic
+    const vL = P3(-0.26, 1.28, -twist * 0.4), vC = P3(0.02, 1.16), vR = P3(0.26, 1.28, twist * 0.4);
+    ctx.strokeStyle = kit.trim; ctx.lineWidth = Math.max(2, 0.048 * s); ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(vL.x, vL.y); ctx.lineTo(vC.x, vC.y); ctx.lineTo(vR.x, vR.y); ctx.stroke();
+    // Subtle accent thin stripe right underneath
+    ctx.strokeStyle = kit.accent; ctx.lineWidth = Math.max(1.2, 0.022 * s);
+    ctx.beginPath(); ctx.moveTo(vL.x, vL.y + 0.048 * s); ctx.lineTo(vC.x, vC.y + 0.048 * s); ctx.lineTo(vR.x, vR.y + 0.048 * s); ctx.stroke();
+
+    // Right-side athletic cel-shading volume
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath();
+    ctx.moveTo(shr.x, shr.y - 6); ctx.lineTo(shr.x + 12, wr.y + 12);
+    ctx.lineTo(wr.x - 0.07 * s, wr.y + 12); ctx.quadraticCurveTo(ribR.x - 0.06 * s, ribR.y, shr.x - 0.09 * s, shr.y - 6);
+    ctx.closePath(); ctx.fill();
+
+    // Subtle crisp collar trim
+    ctx.strokeStyle = kit.trim; ctx.lineWidth = Math.max(1.8, 0.032 * s); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(neckL.x, neckL.y); ctx.quadraticCurveTo(neckM.x, neckM.y + 0.045 * s, neckR.x, neckR.y); ctx.stroke();
+    ctx.restore();
+
+    // Outer ink contour
+    torsoPath();
+    ctx.strokeStyle = INK; ctx.lineWidth = inkW; ctx.stroke();
+    return { shl, shr };
+}
+
+function drawSleeveCap(sh, el, s, kit, inkW) {
+    // Sleek contoured athletic short-sleeve cap wrapping shoulder -> upper arm
+    const mid = { x: sh.x + (el.x - sh.x) * 0.42, y: sh.y + (el.y - sh.y) * 0.42 };
+    drawTaperedLimb(sh, mid, 0.072 * s, 0.062 * s, kit.shirt, kit.shirtDark, inkW);
+    // Crisp white cuff rim
+    const dx = el.x - sh.x, dy = el.y - sh.y, d = Math.hypot(dx, dy) || 1;
+    const nx = -dy / d, ny = dx / d;
+    ctx.strokeStyle = kit.trim; ctx.lineWidth = Math.max(1.2, 0.018 * s);
+    ctx.beginPath();
+    ctx.moveTo(mid.x - nx * 0.058 * s, mid.y - ny * 0.058 * s);
+    ctx.lineTo(mid.x + nx * 0.058 * s, mid.y + ny * 0.058 * s);
+    ctx.stroke();
+}
+
+function drawProRacket(hand, tip, s, kit, pw, isCharging, inkW, impactGlow = 0) {
+    const rs = tip.s, dxR = tip.x - hand.x, dyR = tip.y - hand.y;
+    const rLen = Math.hypot(dxR, dyR), ang = Math.atan2(dyR, dxR) + Math.PI / 2;
+    ctx.save(); ctx.translate(tip.x, tip.y); ctx.rotate(ang);
+    const hEnd = Math.max(0.28 * rs, rLen);
+    const thY = Math.min(hEnd * 0.60, 0.31 * rs);
+    // Grip butt cap
+    ctx.fillStyle = '#0f141c';
+    ctx.beginPath(); ctx.ellipse(0, hEnd + 0.012 * rs, 0.032 * rs, 0.016 * rs, 0, 0, Math.PI * 2); ctx.fill();
+    // Wrapped grip handle
+    ctx.strokeStyle = '#1b2230'; ctx.lineWidth = Math.max(2.6, 0.044 * rs); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, hEnd); ctx.lineTo(0, thY); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = Math.max(0.8, 0.012 * rs);
+    for (let y = thY + 0.04 * rs; y < hEnd - 0.02 * rs; y += 0.045 * rs) {
+        ctx.beginPath(); ctx.moveTo(-0.018 * rs, y); ctx.lineTo(0.018 * rs, y + 0.02 * rs); ctx.stroke();
+    }
+    // Sculpted Y-throat bridge
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2.8, 0.044 * rs);
+    ctx.beginPath();
+    ctx.moveTo(0, thY); ctx.lineTo(-0.088 * rs, 0.165 * rs);
+    ctx.moveTo(0, thY); ctx.lineTo(0.088 * rs, 0.165 * rs);
+    ctx.stroke();
+    ctx.strokeStyle = kit.racket; ctx.lineWidth = Math.max(1.8, 0.028 * rs);
+    ctx.beginPath();
+    ctx.moveTo(0, thY); ctx.lineTo(-0.088 * rs, 0.165 * rs);
+    ctx.moveTo(0, thY); ctx.lineTo(0.088 * rs, 0.165 * rs);
+    ctx.stroke();
+    // Translucent string bed with crisp flash on ball impact
+    ctx.fillStyle = impactGlow > 0.05
+        ? ('rgba(255,255,215,' + (0.22 + 0.52 * impactGlow) + ')')
+        : (isCharging && pw > 0.7 ? 'rgba(255,248,185,.28)' : 'rgba(255,255,255,.15)');
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.148 * rs, 0.20 * rs, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.46)'; ctx.lineWidth = 0.65; ctx.beginPath();
+    for (let k = -0.15; k <= 0.15; k += 0.046) {
+        ctx.moveTo(k * rs, -0.21 * rs); ctx.lineTo(k * rs, 0.21 * rs);
+        ctx.moveTo(-0.21 * rs, k * rs); ctx.lineTo(0.21 * rs, k * rs);
+    }
+    ctx.stroke();
+    // Subtle pro stencil mark on strings
+    ctx.strokeStyle = kit.racket; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1.1, 0.018 * rs);
+    ctx.beginPath(); ctx.moveTo(-0.04 * rs, 0.02 * rs); ctx.lineTo(0, -0.05 * rs); ctx.lineTo(0.04 * rs, 0.02 * rs); ctx.stroke();
+    ctx.restore();
+    // Outer ink + metallic frame + dual-tone quarter accents + specular highlight
+    ctx.strokeStyle = INK; ctx.lineWidth = Math.max(3.4, 0.052 * rs);
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.148 * rs, 0.20 * rs, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = kit.racket; ctx.lineWidth = Math.max(2.2, 0.036 * rs);
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.148 * rs, 0.20 * rs, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.6, 0.024 * rs);
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.148 * rs, 0.20 * rs, 0, -Math.PI * 0.22, Math.PI * 0.15); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 0, 0.148 * rs, 0.20 * rs, 0, Math.PI * 0.82, Math.PI * 1.18); ctx.stroke();
+    ctx.restore();
+}
+
+function drawHeadAndHair(o, P3, s, kit, facing, twist, dt, inkW) {
+    const neckBot = P3(0, 1.43), neckTop = P3(0, 1.54);
+    const head = P3(0, 1.635);
+    const rx = 0.142 * s, ry = 0.152 * s;
+
+    // Smooth ponytail / headband physics sway (purely visual)
+    const targetHX = clamp(-(o.vx || 0) * 0.042 + twist * 0.9, -0.24, 0.24);
+    const targetHY = clamp(Math.abs(o.vx || 0) * 0.012 + Math.abs(o.vy || 0) * 0.012, 0, 0.1);
+    const lerp = 1 - Math.exp(-dt * 12);
+    o._hx = (o._hx || 0) + (targetHX - (o._hx || 0)) * lerp;
+    o._hy = (o._hy || 0) + (targetHY - (o._hy || 0)) * lerp;
+
+    // Sculpted neck + chin shadow
+    drawTaperedLimb(neckBot, neckTop, 0.056 * s, 0.050 * s, kit.skin, kit.skinShade, inkW * 0.85);
+    ctx.fillStyle = 'rgba(110,60,35,.22)';
+    ctx.beginPath(); ctx.ellipse(head.x, head.y + ry * 0.72, rx * 0.42, ry * 0.22, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Subtle ears peeking on left & right
+    for (const side of [-1, 1]) {
+        ctx.fillStyle = side > 0 ? kit.skinShade : kit.skin;
+        ctx.beginPath(); ctx.ellipse(head.x + side * rx * 0.96, head.y + ry * 0.06, rx * 0.20, ry * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.8; ctx.stroke();
+    }
+
+    if (facing < 0) {
+        // ---------- BACK VIEW (Near Player: rich layered hair, visor/cap, flowing ponytail) ----------
+        // Base skull & layered hair back
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(head.x, head.y, rx, ry, 0, 0, Math.PI * 2);
+        const hg = ctx.createLinearGradient(head.x - rx, head.y - ry, head.x + rx, head.y + ry);
+        hg.addColorStop(0, kit.hairHi); hg.addColorStop(0.5, kit.hair); hg.addColorStop(1, '#140e0c');
+        ctx.fillStyle = hg; ctx.fill();
+        ctx.clip();
+        // Lower nape skin peek cleanly clipped at bottom
+        ctx.fillStyle = kit.skinShade;
+        ctx.beginPath(); ctx.ellipse(head.x, head.y + ry * 0.96, rx * 0.65, ry * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+        // Glossy anime-sports hair highlight arc across crown
+        ctx.strokeStyle = 'rgba(255,245,230,.24)'; ctx.lineWidth = Math.max(1.6, 0.036 * s); ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(head.x - rx * 0.05, head.y - ry * 0.08, rx * 0.64, Math.PI * 1.15, Math.PI * 1.78); ctx.stroke();
+        ctx.restore();
+        // Head outline
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW;
+        ctx.beginPath(); ctx.ellipse(head.x, head.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Headgear (back view)
+        if (kit.headgear === 'visor') {
+            // Sleek open-top athletic visor strap wrapping around hair
+            ctx.fillStyle = kit.cap;
+            ctx.beginPath();
+            ctx.moveTo(head.x - rx * 1.03, head.y - ry * 0.16);
+            ctx.quadraticCurveTo(head.x, head.y + ry * 0.06, head.x + rx * 1.03, head.y - ry * 0.16);
+            ctx.lineTo(head.x + rx * 1.03, head.y + ry * 0.12);
+            ctx.quadraticCurveTo(head.x, head.y + ry * 0.30, head.x - rx * 1.03, head.y + ry * 0.12);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.85; ctx.stroke();
+            // Subtle Velcro buckle at center back
+            ctx.fillStyle = 'rgba(0,0,0,.18)';
+            ctx.fillRect(head.x - rx * 0.28, head.y + ry * 0.03, rx * 0.56, ry * 0.16);
+        } else if (kit.headgear === 'cap') {
+            // Sculpted curved sports cap crown
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(head.x, head.y - ry * 0.08, rx * 1.04, ry * 0.96, 0, Math.PI * 1.02, Math.PI * 1.98);
+            ctx.quadraticCurveTo(head.x, head.y + ry * 0.16, head.x - rx * 1.04, head.y - ry * 0.04);
+            ctx.closePath();
+            ctx.fillStyle = kit.cap; ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.9; ctx.stroke();
+            // Cap top button + rear adjustment arch
+            ctx.fillStyle = kit.trim; ctx.beginPath(); ctx.arc(head.x, head.y - ry * 1.02, Math.max(1.5, 0.022 * s), 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = kit.hair; ctx.beginPath(); ctx.arc(head.x, head.y + ry * 0.12, rx * 0.28, Math.PI, 0); ctx.fill();
+            ctx.restore();
+        } else {
+            // Athletic headband with fluttering tails
+            ctx.fillStyle = kit.cap;
+            ctx.beginPath();
+            ctx.moveTo(head.x - rx * 1.02, head.y - ry * 0.22);
+            ctx.quadraticCurveTo(head.x, head.y - ry * 0.02, head.x + rx * 1.02, head.y - ry * 0.22);
+            ctx.lineTo(head.x + rx * 1.02, head.y + ry * 0.06);
+            ctx.quadraticCurveTo(head.x, head.y + ry * 0.22, head.x - rx * 1.02, head.y + ry * 0.06);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.8; ctx.stroke();
+        }
+
+        // Dynamic flowing sculpted ponytail!
+        if (kit.ponytail) {
+            const tieX = head.x, tieY = head.y + ry * 0.18;
+            const swayX = o._hx * s * 0.95, swayY = o._hy * s * 0.45;
+            const wave = Math.sin(FX.realT * 7.5 + (o._ph || 0)) * (0.015 + Math.abs(o._hx) * 0.08) * s;
+            const tipX = tieX + swayX + wave, tipY = tieY + (0.28 - o._hy * 0.6) * s;
+            const midX = tieX + swayX * 0.55 + wave * 0.4, midY = tieY + 0.14 * s;
+            // Flowing curved ponytail silhouette
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(tieX - 0.036 * s, tieY);
+            ctx.bezierCurveTo(midX - 0.095 * s, midY - 0.02 * s, midX - 0.07 * s, tipY - 0.04 * s, tipX, tipY);
+            ctx.bezierCurveTo(midX + 0.075 * s, tipY - 0.04 * s, midX + 0.095 * s, midY - 0.02 * s, tieX + 0.036 * s, tieY);
+            ctx.closePath();
+            const pg = ctx.createLinearGradient(tieX - 0.08 * s, tieY, tipX + 0.08 * s, tipY);
+            pg.addColorStop(0, kit.hairHi); pg.addColorStop(0.55, kit.hair); pg.addColorStop(1, '#140e0c');
+            ctx.fillStyle = pg; ctx.fill();
+            // Hair strand highlight
+            ctx.strokeStyle = 'rgba(255,245,230,.28)'; ctx.lineWidth = Math.max(1.2, 0.018 * s); ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(tieX - 0.012 * s, tieY + 0.02 * s); ctx.quadraticCurveTo(midX - 0.03 * s, midY, tipX - 0.01 * s, tipY - 0.04 * s); ctx.stroke();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.9;
+            ctx.beginPath();
+            ctx.moveTo(tieX - 0.036 * s, tieY);
+            ctx.bezierCurveTo(midX - 0.095 * s, midY - 0.02 * s, midX - 0.07 * s, tipY - 0.04 * s, tipX, tipY);
+            ctx.bezierCurveTo(midX + 0.075 * s, tipY - 0.04 * s, midX + 0.095 * s, midY - 0.02 * s, tieX + 0.036 * s, tieY);
+            ctx.closePath(); ctx.stroke();
+            // Sporty colored hair tie scrunchie
+            ctx.fillStyle = kit.accent;
+            ctx.beginPath(); ctx.ellipse(tieX, tieY, 0.046 * s, 0.026 * s, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.75; ctx.stroke();
+            ctx.restore();
+        }
+    } else {
+        // ---------- FRONT VIEW (Far Player: expressive face, hair bangs, visor/headband/cap) ----------
+        // Fluttering headband tails behind head
+        if (kit.headgear === 'band') {
+            const tx = head.x + rx * 0.82 + o._hx * s * 0.8, ty = head.y + ry * 0.15;
+            ctx.strokeStyle = kit.cap; ctx.lineWidth = Math.max(1.8, 0.042 * s); ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(head.x + rx * 0.8, head.y - ry * 0.15); ctx.quadraticCurveTo(tx, ty - 0.04 * s, tx + 0.08 * s, ty + 0.11 * s); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(head.x + rx * 0.78, head.y - ry * 0.10); ctx.quadraticCurveTo(tx - 0.02 * s, ty + 0.02 * s, tx + 0.04 * s, ty + 0.16 * s); ctx.stroke();
+        }
+        // Sculpted warm face oval with soft directional shade
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(head.x, head.y, rx, ry, 0, 0, Math.PI * 2);
+        const fg = ctx.createLinearGradient(head.x - rx, head.y - ry * 0.5, head.x + rx, head.y + ry);
+        fg.addColorStop(0, kit.skin); fg.addColorStop(0.7, kit.skin); fg.addColorStop(1, kit.skinShade);
+        ctx.fillStyle = fg; ctx.fill();
+        ctx.clip();
+        // Forehead brim shadow
+        ctx.fillStyle = 'rgba(80,40,20,.16)';
+        ctx.fillRect(head.x - rx, head.y - ry, rx * 2, ry * 0.85);
+        // Subtle athletic cheek warmth
+        ctx.fillStyle = 'rgba(235,120,105,.18)';
+        ctx.beginPath(); ctx.ellipse(head.x - rx * 0.48, head.y + ry * 0.34, rx * 0.22, ry * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(head.x + rx * 0.48, head.y + ry * 0.34, rx * 0.22, ry * 0.12, 0, 0, Math.PI * 2); ctx.fill();
+        // Styled hair crown & swept athletic bangs
+        ctx.fillStyle = kit.hair;
+        ctx.beginPath();
+        ctx.arc(head.x, head.y - ry * 0.14, rx * 1.05, Math.PI * 0.98, Math.PI * 2.02);
+        ctx.lineTo(head.x + rx * 0.85, head.y - ry * 0.05);
+        ctx.lineTo(head.x + rx * 0.45, head.y - ry * 0.28);
+        ctx.lineTo(head.x + rx * 0.12, head.y - ry * 0.02);
+        ctx.lineTo(head.x - rx * 0.28, head.y - ry * 0.26);
+        ctx.lineTo(head.x - rx * 0.72, head.y - ry * 0.04);
+        ctx.closePath(); ctx.fill();
+        ctx.restore();
+        // Head outline
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW;
+        ctx.beginPath(); ctx.ellipse(head.x, head.y, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+
+        // Expressive eyes (with white specular catchlight), focused brows, sporty smile
+        const eyeY = head.y + ry * 0.16, eyeDx = rx * 0.34, eyeR = Math.max(1.1, rx * 0.13);
+        ctx.fillStyle = '#181c24';
+        ctx.beginPath();
+        ctx.arc(head.x - eyeDx, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.arc(head.x + eyeDx, eyeY, eyeR, 0, Math.PI * 2);
+        ctx.fill();
+        if (eyeR >= 1.5) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(head.x - eyeDx - eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.36, 0, Math.PI * 2);
+            ctx.arc(head.x + eyeDx - eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.36, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // Focused eyebrows + confident mouth
+        ctx.strokeStyle = kit.hair; ctx.lineWidth = Math.max(1, rx * 0.11); ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(head.x - eyeDx - rx * 0.16, eyeY - ry * 0.24); ctx.lineTo(head.x - eyeDx + rx * 0.16, eyeY - ry * 0.18);
+        ctx.moveTo(head.x + eyeDx + rx * 0.16, eyeY - ry * 0.24); ctx.lineTo(head.x + eyeDx - rx * 0.16, eyeY - ry * 0.18);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(130,65,50,.75)'; ctx.lineWidth = Math.max(1, rx * 0.09);
+        ctx.beginPath(); ctx.arc(head.x, head.y + ry * 0.44, rx * 0.22, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+
+        // Headgear (front view)
+        if (kit.headgear === 'band') {
+            ctx.fillStyle = kit.cap;
+            ctx.beginPath();
+            ctx.moveTo(head.x - rx * 1.0, head.y - ry * 0.42);
+            ctx.quadraticCurveTo(head.x, head.y - ry * 0.56, head.x + rx * 1.0, head.y - ry * 0.42);
+            ctx.lineTo(head.x + rx * 1.02, head.y - ry * 0.18);
+            ctx.quadraticCurveTo(head.x, head.y - ry * 0.32, head.x - rx * 1.02, head.y - ry * 0.18);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.8; ctx.stroke();
+            // Center stripe emblem on headband
+            ctx.fillStyle = kit.shirt;
+            ctx.fillRect(head.x - rx * 0.16, head.y - ry * 0.44, rx * 0.32, ry * 0.16);
+        } else {
+            // Cap crown (if 'cap') + curved front brim (for 'cap' & 'visor')
+            if (kit.headgear === 'cap') {
+                ctx.fillStyle = kit.cap;
+                ctx.beginPath(); ctx.arc(head.x, head.y - ry * 0.22, rx * 1.02, Math.PI, 0); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.85; ctx.stroke();
+            } else {
+                // Visor forehead band
+                ctx.fillStyle = kit.cap;
+                ctx.fillRect(head.x - rx * 0.98, head.y - ry * 0.42, rx * 1.96, ry * 0.25);
+            }
+            // Curved 3D brim
+            ctx.fillStyle = kit.cap;
+            ctx.beginPath(); ctx.ellipse(head.x, head.y - ry * 0.16, rx * 1.18, ry * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.85; ctx.stroke();
+        }
+    }
 }
 
 function drawPerson(o, kit, facing) {
-    // kit: { shirt, shorts, cap }. facing: -1 = toward -y (player, seen from behind), +1 = toward +y (AI, seen from the front)
+    // facing: -1 = toward -y (near player seen from behind), +1 = toward +y (far player seen from front)
     const dt = Math.max(0, Math.min(0.1, game.t - (o._lt || game.t))); o._lt = game.t;
     const spd = Math.hypot(o.vx || 0, o.vy || 0);
-    o._ph = (o._ph || 0) + spd * dt * 3.2;
-    const stride = Math.min(1, spd / 4) * Math.sin(o._ph), bob = Math.abs(Math.sin(o._ph)) * Math.min(1, spd / 4) * 0.04;
-    drawShadow(o.x, o.y, 0.55, 0.5);
-    const P3 = (dx, dz, dy) => proj(o.x + dx, o.y + (dy || 0), dz + bob);
-    const s = proj(o.x, o.y, 0).s;
-    const skin = '#f0c39b';
-    // legs (alternate stride when moving)
-    const hipL = P3(-0.11, 0.92), hipR = P3(0.11, 0.92);
-    const footL = proj(o.x - 0.14, o.y + stride * 0.28, Math.max(0, -stride) * 0.12);
-    const footR = proj(o.x + 0.14, o.y - stride * 0.28, Math.max(0, stride) * 0.12);
-    const kneeL = proj(o.x - 0.13, o.y + stride * 0.12, 0.5 + bob), kneeR = proj(o.x + 0.13, o.y - stride * 0.12, 0.5 + bob);
-    for (const [h, k, f] of [[hipL, kneeL, footL], [hipR, kneeR, footR]]) {
-        limb(h, k, 0.12 * s, skin); limb(k, f, 0.1 * s, skin);
-        ctx.fillStyle = '#fafafa'; ctx.beginPath(); ctx.ellipse(f.x, f.y - 0.03 * s, 0.09 * s, 0.05 * s, 0, 0, Math.PI * 2); ctx.fill();
+    o._ph = (o._ph || 0) + spd * dt * 3.4;
+    const runFrac = Math.min(1, spd / 4.2);
+    const stride = runFrac * Math.sin(o._ph);
+    const runBob = Math.abs(Math.sin(o._ph)) * runFrac * 0.045;
+    const idleBob = (1 - runFrac) * Math.sin(FX.realT * 3.4 + (o.lane || 0)) * 0.014;
+    const pw = o.charge ? chargePower(o) : 0;
+    const crouch = pw * 0.09 + (1 - runFrac) * 0.025;
+    const bob = runBob + idleBob - crouch;
+
+    // Emit subtle footwork dust puffs when sprinting or planting hard
+    const dv = Math.hypot((o.vx || 0) - (o._pvx || 0), (o.vy || 0) - (o._pvy || 0));
+    o._pvx = o.vx || 0; o._pvy = o.vy || 0;
+    if (!game.paused && (spd > 4.6 || dv > 1.8) && game.t - (o._dustT || 0) > 0.09) {
+        o._dustT = game.t;
+        FX.addFootDust(o.x, o.y, o.vx || 0, o.vy || 0);
     }
-    // shorts + torso
-    const wl = P3(-0.2, 0.98), wr = P3(0.2, 0.98), shl = P3(-0.24, 1.42), shr = P3(0.24, 1.42), sk = P3(-0.18, 0.78), sk2 = P3(0.18, 0.78);
-    ctx.fillStyle = kit.shorts; ctx.beginPath();
-    ctx.moveTo(wl.x, wl.y); ctx.lineTo(wr.x, wr.y); ctx.lineTo(sk2.x, sk2.y); ctx.lineTo(sk.x, sk.y); ctx.closePath(); ctx.fill();
-    const tg = ctx.createLinearGradient(shl.x, 0, shr.x, 0);
-    tg.addColorStop(0, kit.shirt); tg.addColorStop(0.55, kit.shirtLight); tg.addColorStop(1, kit.shirt);
-    ctx.fillStyle = tg; ctx.beginPath();
-    ctx.moveTo(shl.x, shl.y); ctx.lineTo(shr.x, shr.y); ctx.lineTo(wr.x + 0.02 * s, wr.y); ctx.lineTo(wl.x - 0.02 * s, wl.y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    const st = P3(-0.22, 1.2), st2 = P3(0.22, 1.12);
-    ctx.fillRect(st.x, st.y, st2.x - st.x, Math.max(1, 0.03 * s));
-    // racket arm + racket (swing ~0.25 s after release)
-    const ph = clamp((game.t - o.swingT) / 0.25, 0, 1);
-    const side = o.swingSide || 1;
-    let rx, ry, rz;
-    if (ph > 0 && ph < 1) {
-        const a = ph * Math.PI;
-        rx = o.x + side * Math.cos(a) * 0.9;
-        ry = o.y + facing * Math.sin(a) * 0.7 + (-facing) * 0.1;
-        rz = 0.6 + ph * 1.0;
-        // swing arc trail
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.35 * (1 - ph)) + ')'; ctx.lineWidth = Math.max(2, 0.12 * s); ctx.beginPath();
-        for (let k = 0; k <= 10; k++) {
-            const pk = ph * k / 10, ak = pk * Math.PI;
-            const q = proj(o.x + side * Math.cos(ak) * 0.9, o.y + facing * Math.sin(ak) * 0.7 - facing * 0.1, 0.6 + pk + bob);
-            k ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y);
+
+    // Swing / contact state
+    const ph = clamp((game.t - o.swingT) / 0.28, 0, 1);
+    const swinging = ph >= 0 && ph < 1 && (game.t - o.swingT) >= 0;
+    const hasHit = !!(swinging && o.hitPt && Math.abs(o.hitPt.t - o.swingT) < 0.02);
+
+    // Pre-hit anticipation wind-up for AI & Auto-Demo bot so their racket visibly coils BEFORE contact!
+    let prep = 0;
+    const b = game.ball, shot = game.shot;
+    const incomingToMe = b && shot && !shot.resolved && shot.by !== o.side && !b.rolling && b.vy * o.side > 0;
+    if (!swinging && !o.charge && incomingToMe && (!isHuman(o) || OPT.bot)) {
+        const distY = Math.abs(b.y - o.y);
+        if (distY < 4.4 && Math.abs(b.x - o.x) < 3.4) {
+            prep = clamp(1 - (distY - 0.5) / 3.9, 0, 1);
         }
-        ctx.stroke();
+    }
+    const coil = o.charge ? pw : prep * 0.85;
+    const autoSide = (b && b.x * o.side >= o.x * o.side) ? 1 : -1;
+    const wSide = swinging ? (o.swingSide || 1) * o.side : ((o.charge || prep > 0.05) ? autoSide * o.side : o.side);
+
+    // Dynamic lunge & knee-bend toward exact 3D contact point on hit (decays smoothly over follow-through)
+    const lungeDecay = hasHit ? Math.pow(1 - ph, 1.7) : 0;
+    const extraReachX = hasHit ? clamp((o.hitPt.x - o.x) - wSide * 0.68, -0.46, 0.46) * lungeDecay : 0;
+    const lowBend = hasHit ? clamp((0.78 - o.hitPt.z) * 0.24, 0, 0.15) * lungeDecay : 0;
+    const crouchFinal = crouch + prep * 0.05 + lowBend;
+    const bobFinal = runBob + idleBob - crouchFinal;
+
+    const leanX = clamp((o.vx || 0) / 14, -0.14, 0.14) + extraReachX * 0.55;
+    const twist = (o.charge || prep > 0.05)
+        ? (-wSide * coil * 0.14)
+        : (swinging ? (wSide * (ph - 0.22) * 0.22) : 0);
+
+    drawShadow(o.x + extraReachX * 0.25, o.y, 0.56, 0.44);
+    const P3 = (dx, dz, dy) => proj(o.x + dx + leanX * Math.max(0, dz - 0.45), o.y + (dy || 0), dz + bobFinal);
+    const s = proj(o.x, o.y, 0).s;
+    const inkW = clamp(0.017 * s, 0.65, 1.35);
+
+    // Compute leg joints & sort far-to-near by world y so striding legs overlap naturally!
+    const stanceW = 0.145 + (coil > 0 ? 0.06 * coil : 0) + Math.abs(extraReachX) * 0.25;
+    const legData = [
+        { isLeft: true,  wy: o.y + stride * 0.30, lift: Math.max(0, -stride) * 0.13,
+          hip: P3(-0.105, 0.88),
+          knee: proj(o.x - stanceW * 0.94 + extraReachX * 0.22, o.y + stride * 0.14 + facing * (0.05 + crouchFinal * 0.55), 0.47 + bobFinal),
+          foot: proj(o.x - stanceW + Math.min(0, extraReachX * 0.35), o.y + stride * 0.30, Math.max(0, -stride) * 0.13) },
+        { isLeft: false, wy: o.y - stride * 0.30, lift: Math.max(0, stride) * 0.13,
+          hip: P3(0.105, 0.88),
+          knee: proj(o.x + stanceW * 0.94 + extraReachX * 0.22, o.y - stride * 0.14 + facing * (0.05 + crouchFinal * 0.55), 0.47 + bobFinal),
+          foot: proj(o.x + stanceW + Math.max(0, extraReachX * 0.35), o.y - stride * 0.30, Math.max(0, stride) * 0.13) },
+    ];
+    legData.sort((a, b) => a.wy - b.wy);
+
+    // Helper for evaluating contact-locked 3D racket tip path at normalized u in [-0.28, 1.0]:
+    // u < 0 = rapid forward whip from coiled backswing INTO exact ball contact (u = 0)
+    // u = 0..0.14 = ball-on-strings push-through right through hitPt
+    // u = 0.14..1.0 = athletic over-the-shoulder follow-through
+    const isTopSwing = o.lastSwingType === 'top';
+    const isFlatSwing = o.lastSwingType === 'flat';
+    const finishZ = isTopSwing ? 1.84 : (isFlatSwing ? 1.38 : 1.62);
+    const evalHitPath = u => {
+        const hp = o.hitPt;
+        const pBack = { x: o.x + wSide * 0.94, y: o.y - facing * 0.36, z: clamp(hp.z - 0.18, 0.45, 1.45) };
+        const pPush = { x: hp.x - wSide * 0.16, y: hp.y + facing * 0.42, z: clamp(hp.z + (isTopSwing ? 0.32 : 0.08), 0.55, 1.92) };
+        const pFin  = { x: o.x - wSide * 0.56, y: o.y + facing * 0.18, z: finishZ + bobFinal };
+        if (u < 0) {
+            const k = clamp(1 + u / 0.28, 0, 1); // 0 at backswing -> 1 at exact hitPt
+            const e = k * k;
+            return { x: pBack.x + (hp.x - pBack.x) * e, y: pBack.y + (hp.y - pBack.y) * e, z: pBack.z + (hp.z - pBack.z) * e };
+        }
+        if (u <= 0.14) {
+            const k = u / 0.14;
+            return { x: hp.x + (pPush.x - hp.x) * k, y: hp.y + (pPush.y - hp.y) * k, z: hp.z + (pPush.z - hp.z) * k };
+        }
+        const k = clamp((u - 0.14) / 0.86, 0, 1);
+        const e = 1 - Math.pow(1 - k, 2.4);
+        // Quadratic arc sweeping smoothly across the front of the body up to opposite shoulder
+        const pMid = { x: (pPush.x + pFin.x) * 0.5 - wSide * 0.10, y: (pPush.y + pFin.y) * 0.5 + facing * 0.32, z: (pPush.z + pFin.z) * 0.5 + (isTopSwing ? 0.18 : 0.04) };
+        const om = 1 - e;
+        return {
+            x: om * om * pPush.x + 2 * om * e * pMid.x + e * e * pFin.x,
+            y: om * om * pPush.y + 2 * om * e * pMid.y + e * e * pFin.y,
+            z: om * om * pPush.z + 2 * om * e * pMid.z + e * e * pFin.z,
+        };
+    };
+
+    // Compute exact 3D racket tip position
+    let rx, ry, rz;
+    if (hasHit) {
+        const pt = evalHitPath(ph);
+        rx = pt.x; ry = pt.y; rz = pt.z;
+    } else if (swinging) {
+        // Early-release / whiff: fast whip from backswing through contact plane into follow-through
+        const ease = 1 - Math.pow(1 - ph, 3.2);
+        const a = -0.18 * Math.PI + ease * 1.18 * Math.PI;
+        rx = o.x + wSide * Math.cos(a) * 0.96;
+        ry = o.y + facing * Math.sin(a) * 0.78 + facing * 0.10;
+        rz = 0.78 + ease * (finishZ - 0.78) + bobFinal;
+    } else if (coil > 0.02) {
+        // Pro unit-turn coiled backswing (human charge OR AI/bot pre-hit anticipation)
+        rx = o.x + wSide * (0.62 + 0.38 * coil);
+        ry = o.y - facing * (0.08 + 0.42 * coil);
+        rz = 1.04 - 0.22 * coil + bobFinal;
     } else {
-        rx = o.x + side * 0.7; ry = o.y + facing * 0.1; rz = 1.05;
+        // Athletic ready stance: racket poised forward
+        rx = o.x + wSide * 0.54;
+        ry = o.y + facing * 0.30;
+        rz = 1.05 + bobFinal;
     }
-    const shoulder = side > 0 ? shr : shl, other = side > 0 ? shl : shr;
-    const tip = proj(rx, ry, rz + bob);
-    const hand = { x: shoulder.x + (tip.x - shoulder.x) * 0.55, y: shoulder.y + (tip.y - shoulder.y) * 0.55 };
-    limb(shoulder, hand, 0.09 * s, skin);
-    const offHand = P3(-side * 0.32, 1.05, -facing * 0.15);
-    limb(other, offHand, 0.08 * s, skin);
-    // racket: handle + head with strings
-    limb(hand, tip, Math.max(2, 0.035 * s), '#222');
-    const rs = tip.s, ang = Math.atan2(tip.y - hand.y, tip.x - hand.x) + Math.PI / 2;
-    ctx.save(); ctx.translate(tip.x, tip.y); ctx.rotate(ang);
-    ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.ellipse(0, 0, 0.14 * rs, 0.19 * rs, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.save(); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 0.6; ctx.beginPath();
-    for (let k = -0.15; k <= 0.15; k += 0.05) { ctx.moveTo(k * rs, -0.2 * rs); ctx.lineTo(k * rs, 0.2 * rs); ctx.moveTo(-0.2 * rs, k * rs); ctx.lineTo(0.2 * rs, k * rs); }
-    ctx.stroke(); ctx.restore();
-    ctx.strokeStyle = kit.racket; ctx.lineWidth = Math.max(2, 0.035 * rs);
-    ctx.beginPath(); ctx.ellipse(0, 0, 0.14 * rs, 0.19 * rs, 0, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-    // head + cap (front view shows a face hint, back view shows hair)
-    const head = P3(0, 1.62), hr = 0.14 * s;
-    ctx.fillStyle = '#d9a37c'; ctx.fillRect(head.x - 0.05 * s, head.y + hr * 0.6, 0.1 * s, 0.1 * s);
-    ctx.fillStyle = facing < 0 ? '#3b2a20' : skin; ctx.beginPath(); ctx.arc(head.x, head.y, hr, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = kit.cap; ctx.beginPath(); ctx.arc(head.x, head.y - hr * 0.15, hr * 1.02, Math.PI, 0); ctx.fill();
-    if (facing > 0) {
-        ctx.fillRect(head.x - hr * 1.2, head.y - hr * 0.2, hr * 2.4, hr * 0.28);
-        ctx.fillStyle = '#2b2b2b';
-        ctx.beginPath(); ctx.arc(head.x - hr * 0.35, head.y + hr * 0.2, Math.max(0.8, hr * 0.1), 0, Math.PI * 2);
-        ctx.arc(head.x + hr * 0.35, head.y + hr * 0.2, Math.max(0.8, hr * 0.1), 0, Math.PI * 2); ctx.fill();
+
+    const shl = P3(-0.22, 1.41, -twist), shr = P3(0.22, 1.41, twist);
+    const shoulder = wSide > 0 ? shr : shl, other = wSide > 0 ? shl : shr;
+    const tip = proj(rx, ry, rz);
+    // Realistic fixed-length racket reach: keeps racket proportions crisp while arm extends on wide lunges!
+    const stDx = tip.x - shoulder.x, stDy = tip.y - shoulder.y, stDist = Math.hypot(stDx, stDy) || 1;
+    const rackPx = Math.min(stDist * 0.52, 0.42 * tip.s);
+    const hand = { x: tip.x - (stDx / stDist) * rackPx, y: tip.y - (stDy / stDist) * rackPx };
+    const armDist = Math.hypot(hand.x - shoulder.x, hand.y - shoulder.y);
+    const bendPx = clamp(0.065 * s - armDist * 0.06, 0.012 * s, 0.06 * s);
+    const elbow = { x: shoulder.x + (hand.x - shoulder.x) * 0.50, y: shoulder.y + (hand.y - shoulder.y) * 0.52 + bendPx };
+    const impactGlow = hasHit ? clamp(1 - ph / 0.16, 0, 1) : 0;
+
+    const offElbow = (coil > 0.05)
+        ? P3(-wSide * 0.31, 1.18, facing * 0.16)
+        : P3(-wSide * 0.28, 1.14 + stride * 0.05, facing * 0.06);
+    const offHand = (coil > 0.05)
+        ? P3(-wSide * 0.26, 1.24, facing * (0.36 + 0.16 * coil))
+        : (runFrac < 0.25 && !swinging
+            ? P3(wSide * 0.04, 1.02, facing * 0.26) // ready stance: off-hand near racket throat!
+            : P3(-wSide * 0.24, 0.96 + stride * 0.09, facing * 0.14));
+
+    const drawSwingRibbon = () => {
+        if (!swinging) return;
+        const ribCol = isTopSwing ? '255,222,88' : (isFlatSwing ? '110,225,255' : '255,255,255');
+        const steps = 12;
+        const outer = [], inner = [];
+        if (hasHit) {
+            // Sweeps from coiled backswing RIGHT THROUGH exact ball contact up to current racket head!
+            const uEnd = ph, uStart = Math.max(-0.28, ph - 0.48);
+            for (let k = 0; k <= steps; k++) {
+                const uk = uStart + (uEnd - uStart) * (k / steps);
+                const pt = evalHitPath(uk);
+                const qO = proj(pt.x, pt.y, pt.z);
+                // Inner edge pulls slightly toward player's shoulder
+                const qI = proj(o.x + (pt.x - o.x) * 0.64, o.y + (pt.y - o.y) * 0.64, pt.z - 0.05);
+                outer.push(qO); inner.push(qI);
+            }
+        } else {
+            const trailSpan = Math.min(ph, 0.48);
+            for (let k = 0; k <= steps; k++) {
+                const pk = ph - trailSpan * (1 - k / steps);
+                const ek = 1 - Math.pow(1 - Math.max(0, pk), 3.2);
+                const ak = -0.18 * Math.PI + ek * 1.18 * Math.PI;
+                const zK = 0.78 + ek * (finishZ - 0.78) + bobFinal;
+                outer.push(proj(o.x + wSide * Math.cos(ak) * 1.02, o.y + facing * Math.sin(ak) * 0.82 + facing * 0.10, zK));
+                inner.push(proj(o.x + wSide * Math.cos(ak) * 0.66, o.y + facing * Math.sin(ak) * 0.52 + facing * 0.08, zK - 0.05));
+            }
+        }
+        ctx.fillStyle = 'rgba(' + ribCol + ',' + (0.38 * (1 - ph * 0.72)) + ')';
+        ctx.beginPath();
+        outer.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        for (let k = inner.length - 1; k >= 0; k--) ctx.lineTo(inner[k].x, inner[k].y);
+        ctx.closePath(); ctx.fill();
+    };
+
+    const drawRacketArm = () => {
+        // Seamless 2-pass arm (outer outline first, then shaded skin so elbow has zero seam!)
+        drawTaperedLimb(shoulder, elbow, 0.054 * s + inkW * 0.75, 0.044 * s + inkW * 0.75, INK, null, 0);
+        drawTaperedLimb(elbow, hand, 0.044 * s + inkW * 0.75, 0.035 * s + inkW * 0.75, INK, null, 0);
+        drawTaperedLimb(shoulder, elbow, 0.054 * s, 0.044 * s, kit.skin, kit.skinShade, 0);
+        drawTaperedLimb(elbow, hand, 0.044 * s, 0.035 * s, kit.skin, kit.skinShade, 0);
+        drawSleeveCap(shoulder, elbow, s, kit, inkW);
+        // Colored athletic wristband
+        const wbA = { x: hand.x + (elbow.x - hand.x) * 0.24, y: hand.y + (elbow.y - hand.y) * 0.24 };
+        drawTaperedLimb(wbA, hand, 0.042 * s, 0.040 * s, kit.racket, 'rgba(0,0,0,.2)', inkW * 0.75);
+        drawProRacket(hand, tip, s, kit, pw, !!o.charge, inkW, impactGlow);
+        // Sculpted hand gripping handle
+        ctx.fillStyle = kit.skin;
+        ctx.beginPath(); ctx.arc(hand.x, hand.y, 0.042 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.85; ctx.stroke();
+    };
+
+    const drawOffArm = () => {
+        drawTaperedLimb(other, offElbow, 0.050 * s + inkW * 0.75, 0.041 * s + inkW * 0.75, INK, null, 0);
+        drawTaperedLimb(offElbow, offHand, 0.041 * s + inkW * 0.75, 0.033 * s + inkW * 0.75, INK, null, 0);
+        drawTaperedLimb(other, offElbow, 0.050 * s, 0.041 * s, kit.skin, kit.skinShade, 0);
+        drawTaperedLimb(offElbow, offHand, 0.041 * s, 0.033 * s, kit.skin, kit.skinShade, 0);
+        drawSleeveCap(other, offElbow, s, kit, inkW);
+        ctx.fillStyle = kit.skin;
+        ctx.beginPath(); ctx.arc(offHand.x, offHand.y, 0.038 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = inkW * 0.85; ctx.stroke();
+    };
+
+    // Proper 3D depth layering: elements farther from camera (smaller y) draw behind torso!
+    const racketBehind = ry < o.y - 0.05;
+    const offBehind = (facing < 0); // for near player seen from behind, off-arm reaches toward net (behind torso)
+
+    // 1) Swing ribbon & any arms behind torso
+    if (racketBehind) { drawSwingRibbon(); drawRacketArm(); }
+    if (offBehind) drawOffArm();
+
+    // 2) Legs (depth-sorted far-to-near) + Bottoms (skirt/shorts)
+    for (const lg of legData) {
+        const ankle = { x: lg.knee.x + (lg.foot.x - lg.knee.x) * 0.82, y: lg.knee.y + (lg.foot.y - lg.knee.y) * 0.82 };
+        drawLeg(lg.hip, lg.knee, ankle, lg.foot, s, kit, facing, lg.isLeft, lg.lift, inkW);
     }
+    drawBottoms(P3, s, kit, twist, stride, inkW);
+
+    // 3) Contoured athletic torso & jersey
+    drawTorso(P3, s, kit, facing, twist, inkW);
+
+    // 4) Head, face, hair, headgear & flowing ponytail
+    drawHeadAndHair(o, P3, s, kit, facing, twist, dt, inkW);
+
+    // 5) Foreground arms & racket (in front of torso)
+    if (!offBehind) drawOffArm();
+    if (!racketBehind) { drawSwingRibbon(); drawRacketArm(); }
 }
 
 function drawPlayerExtras(pl) {
+    const b = game.ball, shot = game.shot;
+    const incoming = b && shot && !shot.resolved && shot.by !== pl.side && !b.rolling;
+    const distToPlane = incoming ? Math.abs((b.y * pl.side) - (pl.y * pl.side - CONTACT_AHEAD)) : 99;
+    const approach = clamp(1 - distToPlane / 3.2, 0, 1);
+
     if (OPT.zone) {
         const y = pl.y - pl.side * CONTACT_AHEAD;
-        const a = proj(pl.x - CONTACT_SIDE - P.reach, y, 0.02), b = proj(pl.x + CONTACT_SIDE + P.reach, y, 0.02);
-        const g = ctx.createLinearGradient(a.x, 0, b.x, 0);
-        g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.strokeStyle = g; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        const a = proj(pl.x - CONTACT_SIDE - P.reach, y, 0.02), bPt = proj(pl.x + CONTACT_SIDE + P.reach, y, 0.02);
+        const g = ctx.createLinearGradient(a.x, 0, bPt.x, 0);
+        const railAlpha = 0.34 + 0.36 * approach;
+        g.addColorStop(0, 'rgba(255,255,255,0)');
+        g.addColorStop(0.18, 'rgba(255,255,255,' + railAlpha + ')');
+        g.addColorStop(0.5, 'rgba(255,255,255,' + (railAlpha + 0.18) + ')');
+        g.addColorStop(0.82, 'rgba(255,255,255,' + railAlpha + ')');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.strokeStyle = g; ctx.lineWidth = 2.5 + approach * 1.5;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(bPt.x, bPt.y); ctx.stroke();
+
+        // Forehand & backhand sweet-spot reticles (brighten & focus as the ball approaches!)
+        const activeSide = incoming ? (b.x * pl.side >= pl.x * pl.side ? 1 : -1) * pl.side : 0;
         for (const sd of [-1, 1]) {
             const p = proj(pl.x + sd * CONTACT_SIDE, y, 0.02);
-            const pulse = 0.6 + 0.4 * Math.sin(game.t * 6);
-            ctx.fillStyle = 'rgba(255,224,102,' + (0.25 * pulse) + ')';
-            ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.22 * p.s, 0.08 * p.s, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = 'rgba(255,230,100,.95)'; ctx.beginPath(); ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2); ctx.fill();
+            const focus = (sd === activeSide) ? approach : 0;
+            const pulse = 0.65 + 0.35 * Math.sin(FX.realT * 6);
+            const rScale = (0.24 - 0.05 * focus) * p.s;
+            ctx.fillStyle = focus > 0.45
+                ? ('rgba(120,255,160,' + (0.22 + 0.25 * focus) + ')')
+                : ('rgba(255,224,102,' + (0.18 * pulse) + ')');
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, rScale, rScale * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = focus > 0.45 ? 'rgba(130,255,170,.9)' : 'rgba(255,230,110,.65)';
+            ctx.lineWidth = 1.4 + focus;
+            ctx.beginPath(); ctx.ellipse(p.x, p.y, rScale, rScale * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillStyle = focus > 0.45 ? '#96ffb8' : '#ffe878';
+            ctx.beginPath(); ctx.arc(p.x, p.y, 3.2 + focus * 1.4, 0, Math.PI * 2); ctx.fill();
         }
     }
+
+    // Diegetic charge ring around feet
     if (pl.charge) {
-        const p = proj(pl.x, pl.y, 0), pw = chargePower(pl);
-        const col = pl.charge.type === 'top' ? '255,190,50' : '90,190,255';
-        const r = (0.5 + pw * 0.5) * p.s;
-        ctx.fillStyle = 'rgba(' + col + ',' + (0.12 + 0.18 * pw) + ')';
+        const p = proj(pl.x, pl.y, 0.01), pw = chargePower(pl);
+        const isTop = pl.charge.type === 'top';
+        const col = isTop ? '255,198,64' : (pw > 0.72 ? '255,105,95' : '82,212,255');
+        const r = (0.56 + pw * 0.34) * p.s;
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.10 + 0.16 * pw) + ')';
         ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(' + col + ',.95)'; ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(' + col + ',.96)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * 0.35, 0, -Math.PI / 2, -Math.PI / 2 + pw * Math.PI * 2); ctx.stroke();
     }
 }
@@ -1112,125 +2799,253 @@ function drawPlayerExtras(pl) {
 function drawMarks() {
     for (const m of game.marks) {
         const age = (game.t - m.t) / 2.5, a = Math.max(0, 1 - age), p = proj(m.x, m.y, 0.01);
-        const col = m.in ? '120,255,160' : '255,90,80';
-        const grow = 1 + age * 0.8;
-        ctx.fillStyle = 'rgba(' + col + ',' + (0.18 * a) + ')';
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.3 * p.s * grow, 0.1 * p.s * grow, 0, 0, Math.PI * 2); ctx.fill();
+        const col = m.in ? '115,255,165' : '255,95,85';
+        // Persistent inner court scuff dot
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.45 * a) + ')';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.09 * p.s, 0.032 * p.s, 0, 0, Math.PI * 2); ctx.fill();
+        // Expanding radar ring
+        const grow = 1 + Math.min(1, age * 1.4) * 0.85;
+        ctx.fillStyle = 'rgba(' + col + ',' + (0.14 * a) + ')';
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.32 * p.s * grow, 0.11 * p.s * grow, 0, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = 'rgba(' + col + ',' + a + ')'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.3 * p.s * grow, 0.1 * p.s * grow, 0, 0, Math.PI * 2); ctx.stroke();
-        if (age < 0.6) {
-            ctx.fillStyle = 'rgba(' + col + ',' + a + ')'; ctx.font = '700 13px system-ui, sans-serif'; ctx.textAlign = 'center';
-            ctx.fillText(m.in ? 'IN' : 'OUT', p.x, p.y - 0.3 * p.s - 6 * age * 10);
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, 0.32 * p.s * grow, 0.11 * p.s * grow, 0, 0, Math.PI * 2); ctx.stroke();
+        if (age < 0.58) {
+            const lift = 0.28 * p.s + age * 46;
+            const txt = m.in ? 'IN' : 'OUT';
+            ctx.font = '800 11px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+            const tw = ctx.measureText(txt).width + 12;
+            ctx.fillStyle = 'rgba(8,14,24,' + (0.78 * a) + ')';
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(p.x - tw / 2, p.y - lift - 9, tw, 18, 9) : ctx.rect(p.x - tw / 2, p.y - lift - 9, tw, 18);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(' + col + ',' + (0.85 * a) + ')'; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.fillStyle = 'rgba(' + col + ',' + a + ')'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(txt, p.x, p.y - lift);
+            ctx.textBaseline = 'alphabetic';
         }
     }
+
+    // Converging predicted bounce reticle
     const shot = game.shot;
     if (OPT.predict && shot && firstHumanOn(-shot.by) && !shot.resolved && !shot.firstBounce && shot.predBounce) {
         const p = proj(shot.predBounce.x, shot.predBounce.y, 0.01);
-        const r = 0.35 + 0.08 * Math.sin(game.t * 10);
-        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, r * p.s, r * 0.34 * p.s, 0, 0, Math.PI * 2); ctx.stroke();
+        const pulse = 0.34 + 0.05 * Math.sin(FX.realT * 10);
+        const hFrac = game.ball ? clamp(game.ball.z / 3.2, 0.12, 1) : 0.5;
+        // Outer dashed landing zone
+        ctx.strokeStyle = 'rgba(255,255,255,.72)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, pulse * p.s, pulse * 0.34 * p.s, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255,255,255,.8)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, Math.PI * 2); ctx.fill();
+        // Converging arrival ring scaled by current ball altitude
+        ctx.strokeStyle = 'rgba(216,242,50,.82)'; ctx.lineWidth = 1.6;
+        const cr = (0.10 + 0.34 * hFrac) * p.s;
+        ctx.beginPath(); ctx.ellipse(p.x, p.y, cr, cr * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
+        // Crisp center crosshair
+        ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(p.x - 5, p.y); ctx.lineTo(p.x + 5, p.y);
+        ctx.moveTo(p.x, p.y - 2.2); ctx.lineTo(p.x, p.y + 2.2);
+        ctx.stroke();
     }
 }
 
-function updateFx() {
+function updateFx(dtReal) {
+    FX.realT = performance.now() * 0.001;
+    // Camera micro-shake decay
+    if (FX.shakeMag > 0.05) {
+        FX.shakeMag *= Math.pow(0.0015, dtReal);
+        FX.shakeX = visRand(-FX.shakeMag, FX.shakeMag);
+        FX.shakeY = visRand(-FX.shakeMag, FX.shakeMag);
+    } else {
+        FX.shakeMag = FX.shakeX = FX.shakeY = 0;
+    }
+
+    // Subtle stadium camera flashes during active rallies
+    if (!game.paused && FX.flashes.length < 2 && visRand() < dtReal * 0.45) {
+        const wallTopY = proj(0, -15.5, 1.38).y;
+        FX.flashes.push({ x: visRand(40, innerWidth - 40), y: visRand(Math.max(12, wallTopY - 65), Math.max(18, wallTopY - 8)), t0: FX.realT, dur: visRand(0.18, 0.32) });
+    }
+    FX.flashes = FX.flashes.filter(f => FX.realT - f.t0 < f.dur);
+
     const b = game.ball;
     if (b !== FX.trailBall) { FX.trail = []; FX.trailBall = b; }
     if (b) {
         const last = FX.trail[FX.trail.length - 1];
         if (!last || last.t !== game.t) FX.trail.push({ x: b.x, y: b.y, z: b.z, t: game.t });
-        while (FX.trail.length && game.t - FX.trail[0].t > 0.12) FX.trail.shift();
+        while (FX.trail.length && game.t - FX.trail[0].t > 0.16) FX.trail.shift();
     }
-    // hit sparks when someone starts a swing and the ball is near them
-    for (const o of game.ents) {
-        const who = o.id;
-        if (o.swingT !== FX.lastSwing[who]) {
-            FX.lastSwing[who] = o.swingT;
-            if (b && Math.hypot(b.x - o.x, b.y - o.y) < 2.6) {
-                for (let k = 0; k < 14; k++) {
-                    const a = Math.random() * Math.PI * 2, v = rand(1.5, 4);
-                    FX.sparks.push({ x: b.x, y: b.y, z: b.z, vx: Math.cos(a) * v, vy: rand(-2, 2), vz: Math.sin(a) * v, t0: game.t });
-                }
-            }
-        }
-    }
+
     const dt = Math.max(0, Math.min(0.05, game.t - (FX.lt || game.t))); FX.lt = game.t;
-    FX.sparks = FX.sparks.filter(s => game.t - s.t0 < 0.35);
-    for (const s of FX.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vz -= 6 * dt; }
+    FX.sparks = FX.sparks.filter(s => game.t - s.t0 < s.dur);
+    for (const s of FX.sparks) { s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt; s.vz -= 7.5 * dt; }
+    FX.dust = FX.dust.filter(d => game.t - d.t0 < d.dur);
+    for (const d of FX.dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.z = Math.max(0.01, d.z + d.vz * dt); d.vz -= 2.6 * dt; }
+    FX.rings = FX.rings.filter(r => game.t - r.t0 < r.dur);
 }
 
 function drawBall() {
     const b = game.ball; if (!b) return;
-    drawShadow(b.x, b.y, 0.14 + Math.min(0.15, b.z * 0.04), Math.max(0.15, 0.55 - b.z * 0.12));
-    // motion trail
-    for (let k = 0; k < FX.trail.length - 1; k++) {
-        const t = FX.trail[k], q = proj(t.x, t.y, t.z), f = (k + 1) / FX.trail.length;
-        ctx.fillStyle = 'rgba(230,255,90,' + (0.35 * f) + ')';
-        ctx.beginPath(); ctx.arc(q.x, q.y, Math.max(2, 0.1 * q.s * f), 0, Math.PI * 2); ctx.fill();
+    // Soft ground shadow scaled with ball height
+    drawShadow(b.x, b.y, 0.14 + Math.min(0.16, b.z * 0.035), Math.max(0.14, 0.54 - b.z * 0.11));
+
+    // Smooth tapered glowing ribbon motion trail
+    const tr = FX.trail;
+    if (tr.length >= 2) {
+        const stype = game.shot ? game.shot.type : '';
+        const rgb = stype === 'flat' ? '96,226,255' : (stype === 'top' ? '238,255,78' : '226,250,95');
+        const pts = tr.map(q => proj(q.x, q.y, q.z));
+        const L = [], R = [];
+        for (let k = 0; k < pts.length; k++) {
+            const p0 = pts[Math.max(0, k - 1)], p1 = pts[Math.min(pts.length - 1, k + 1)];
+            let dx = p1.x - p0.x, dy = p1.y - p0.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const nx = -dy / d, ny = dx / d;
+            const f = k / (pts.length - 1);
+            const hw = Math.max(0.8, 0.095 * pts[k].s * f * f);
+            L.push({ x: pts[k].x + nx * hw, y: pts[k].y + ny * hw });
+            R.push({ x: pts[k].x - nx * hw, y: pts[k].y - ny * hw });
+        }
+        const head = pts[pts.length - 1], tail = pts[0];
+        const rg = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        rg.addColorStop(0, 'rgba(' + rgb + ',0)');
+        rg.addColorStop(0.55, 'rgba(' + rgb + ',.28)');
+        rg.addColorStop(1, 'rgba(' + rgb + ',.62)');
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        L.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+        for (let k = R.length - 1; k >= 0; k--) ctx.lineTo(R[k].x, R[k].y);
+        ctx.closePath(); ctx.fill();
     }
-    const p = proj(b.x, b.y, b.z), r = Math.max(3.5, 0.11 * p.s);
-    const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.35, r * 0.1, p.x, p.y, r);
-    g.addColorStop(0, '#fbffc4'); g.addColorStop(0.45, '#dcf53b'); g.addColorStop(1, '#8fae12');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
-    if (r > 5) {
-        ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = Math.max(1, r * 0.12);
-        const rot = game.t * 18;
-        ctx.beginPath(); ctx.arc(p.x + Math.cos(rot) * r * 0.9, p.y + Math.sin(rot) * r * 0.9, r * 0.75, rot + 2.3, rot + 4.0); ctx.stroke();
+
+    // Tennis ball with squash/stretch, optic-yellow felt rim, and spin-driven dual seams
+    const p = proj(b.x, b.y, b.z), r = Math.max(3.8, 0.112 * p.s);
+    const bounceAge = game.t - FX.ballSquashT;
+    const sq = (bounceAge >= 0 && bounceAge < 0.09) ? (1 - bounceAge / 0.09) * 0.24 : 0;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    if (sq > 0) ctx.scale(1 + sq, 1 - sq * 0.85);
+
+    // Subtle crisp dark rim for universal contrast against blue, clay, and grass
+    ctx.fillStyle = 'rgba(22,32,6,.55)';
+    ctx.beginPath(); ctx.arc(0, 0, r + 0.9, 0, Math.PI * 2); ctx.fill();
+
+    // Optic-yellow felt gradient
+    const g = ctx.createRadialGradient(-r * 0.34, -r * 0.34, r * 0.08, 0, 0, r);
+    g.addColorStop(0, '#feffd6');
+    g.addColorStop(0.42, '#dcf638');
+    g.addColorStop(0.85, '#a4c415');
+    g.addColorStop(1, '#6f8709');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+
+    // Clipped dual curved white seams rotating with spin
+    if (r > 4.6) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.96, 0, Math.PI * 2); ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,.86)'; ctx.lineWidth = Math.max(1, r * 0.125);
+        const rot = game.t * (10 + 18 * Math.abs(b.spin || 0.3));
+        const ox = Math.cos(rot) * r * 0.88, oy = Math.sin(rot) * r * 0.88;
+        ctx.beginPath(); ctx.arc(ox, oy, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-ox, -oy, r * 0.74, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
     }
+    ctx.restore();
 }
 
 function drawSparks() {
+    // Surface dust puffs (clay clouds, footwork dust, hard-court chalk)
+    for (const d of FX.dust) {
+        const f = (game.t - d.t0) / d.dur, a = Math.max(0, 1 - f);
+        const p = proj(d.x, d.y, d.z);
+        const r = Math.max(1.5, d.r * p.s * (0.7 + f * 1.3));
+        ctx.fillStyle = 'rgba(' + d.col + ',' + (0.38 * a) + ')';
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // Contact shockwave rings
+    for (const rg of FX.rings) {
+        const f = (game.t - rg.t0) / rg.dur, ease = 1 - Math.pow(1 - f, 3), a = Math.max(0, 1 - f);
+        const p = proj(rg.x, rg.y, rg.z), rad = Math.max(4, rg.maxR * ease * p.s);
+        ctx.strokeStyle = 'rgba(' + rg.col + ',' + (0.9 * a) + ')';
+        ctx.lineWidth = (rg.perf ? 3.2 : 2.2) * (1 - f * 0.5);
+        ctx.beginPath(); ctx.arc(p.x, p.y, rad, 0, Math.PI * 2); ctx.stroke();
+        if (rg.perf) {
+            ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 * a) + ')';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.arc(p.x, p.y, rad * 0.62, 0, Math.PI * 2); ctx.stroke();
+        }
+    }
+    // Directional impact spark streaks
     for (const s of FX.sparks) {
-        const a = 1 - (game.t - s.t0) / 0.35, p = proj(s.x, s.y, s.z);
-        ctx.fillStyle = 'rgba(255,240,150,' + a + ')';
-        ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.2, 0.03 * p.s), 0, Math.PI * 2); ctx.fill();
+        const f = (game.t - s.t0) / s.dur, a = Math.max(0, 1 - f);
+        const p = proj(s.x, s.y, s.z), tail = proj(s.x - s.vx * 0.028, s.y - s.vy * 0.028, s.z - s.vz * 0.028);
+        ctx.strokeStyle = 'rgba(' + s.col + ',' + a + ')';
+        ctx.lineWidth = Math.max(1.4, 0.032 * p.s * a);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
 }
 
 function drawFeeder() {
-    const base = proj(0, -12.3, 0), s = base.s;
-    drawShadow(0, -12.3, 0.8, 0.5);
-    const top = proj(0, -12.3, 0.85), hop = proj(0, -12.3, 1.35);
-    // body
-    const bg = ctx.createLinearGradient(base.x - 0.45 * s, 0, base.x + 0.45 * s, 0);
-    bg.addColorStop(0, '#37474f'); bg.addColorStop(0.5, '#607d8b'); bg.addColorStop(1, '#37474f');
+    const recoil = clamp(1 - (game.t - FX.feedT) / 0.16, 0, 1);
+    const fy = -12.3 - recoil * 0.16;
+    const base = proj(0, fy, 0), s = base.s;
+    drawShadow(0, fy, 0.84, 0.48);
+    const top = proj(0, fy, 0.88), hop = proj(0, fy, 1.38);
+
+    // Brushed titanium chassis
+    const bg = ctx.createLinearGradient(base.x - 0.48 * s, 0, base.x + 0.48 * s, 0);
+    bg.addColorStop(0, '#1f2b36'); bg.addColorStop(0.45, '#4c6273'); bg.addColorStop(1, '#1b2630');
     ctx.fillStyle = bg; ctx.beginPath();
-    ctx.roundRect ? ctx.roundRect(base.x - 0.45 * s, top.y, 0.9 * s, base.y - top.y - 0.08 * s, 0.08 * s) : ctx.rect(base.x - 0.45 * s, top.y, 0.9 * s, base.y - top.y - 0.08 * s);
+    ctx.roundRect ? ctx.roundRect(base.x - 0.46 * s, top.y, 0.92 * s, base.y - top.y - 0.08 * s, 0.09 * s) : ctx.rect(base.x - 0.46 * s, top.y, 0.92 * s, base.y - top.y - 0.08 * s);
     ctx.fill();
-    // hopper full of balls
-    ctx.fillStyle = 'rgba(200,220,230,.35)';
-    ctx.beginPath(); ctx.moveTo(base.x - 0.5 * s, hop.y); ctx.lineTo(base.x + 0.5 * s, hop.y); ctx.lineTo(base.x + 0.35 * s, top.y); ctx.lineTo(base.x - 0.35 * s, top.y); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#d4ec2c';
-    for (let k = 0; k < 7; k++) { ctx.beginPath(); ctx.arc(base.x + (k - 3) * 0.12 * s, hop.y + 0.12 * s + (k % 2) * 0.06 * s, 0.06 * s, 0, Math.PI * 2); ctx.fill(); }
-    // nozzle + wheels + status light
-    ctx.fillStyle = '#263238'; ctx.beginPath(); ctx.arc(base.x, top.y + 0.25 * s, 0.13 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#111'; for (const sx of [-0.35, 0.35]) { ctx.beginPath(); ctx.arc(base.x + sx * s, base.y - 0.06 * s, 0.08 * s, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = game.paused ? '#ff5252' : '#69f0ae'; ctx.beginPath(); ctx.arc(base.x + 0.3 * s, top.y + 0.12 * s, 0.035 * s + 1, 0, Math.PI * 2); ctx.fill();
+    // Accent stripe across chassis
+    ctx.fillStyle = 'rgba(216,242,50,.85)';
+    ctx.fillRect(base.x - 0.46 * s, top.y + 0.07 * s, 0.92 * s, Math.max(1.5, 0.035 * s));
+
+    // Translucent ball hopper stacked with shaded balls
+    ctx.fillStyle = 'rgba(210,232,248,.26)';
+    ctx.beginPath(); ctx.moveTo(base.x - 0.52 * s, hop.y); ctx.lineTo(base.x + 0.52 * s, hop.y); ctx.lineTo(base.x + 0.36 * s, top.y); ctx.lineTo(base.x - 0.36 * s, top.y); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    for (let k = 0; k < 8; k++) {
+        const bx = base.x + (k - 3.5) * 0.11 * s, by = hop.y + 0.14 * s + (k % 2) * 0.07 * s;
+        ctx.fillStyle = '#d9f332'; ctx.beginPath(); ctx.arc(bx, by, 0.062 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(bx - 0.02 * s, by - 0.02 * s, 0.02 * s, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Launch cannon barrel + muzzle flash on launch
+    const ny = top.y + 0.32 * s;
+    ctx.fillStyle = '#111920'; ctx.beginPath(); ctx.arc(base.x, ny, 0.15 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#78909c'; ctx.lineWidth = Math.max(1.5, 0.025 * s); ctx.stroke();
+    if (recoil > 0.15) {
+        ctx.fillStyle = 'rgba(232,255,130,' + (0.65 * recoil) + ')';
+        ctx.beginPath(); ctx.arc(base.x, ny, (0.14 + (1 - recoil) * 0.28) * s, 0, Math.PI * 2); ctx.fill();
+    }
+    // Caster wheels + status LED
+    ctx.fillStyle = '#0c1015';
+    for (const sx of [-0.36, 0.36]) { ctx.beginPath(); ctx.arc(base.x + sx * s, base.y - 0.05 * s, 0.085 * s, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = game.paused ? '#ff5252' : '#5dff8a';
+    ctx.beginPath(); ctx.arc(base.x + 0.32 * s, top.y + 0.17 * s, 0.036 * s + 1, 0, Math.PI * 2); ctx.fill();
 }
 
 function drawTag(e) {
     // name tag over each head when more than one person is on a team or two humans play
     if (!twoHumans() && !isDoubles()) return;
-    const p = proj(e.x, e.y, 2.05), sz = Math.max(10, Math.min(15, 0.28 * p.s));
+    const p = proj(e.x, e.y, 2.08), sz = Math.max(10, Math.min(14, 0.27 * p.s));
     const txt = nameOf(e);
-    ctx.font = '800 ' + sz + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    const w = ctx.measureText(txt).width + 10;
-    ctx.fillStyle = isHuman(e) ? e.kit.shirt : 'rgba(0,0,0,.45)';
-    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x - w / 2, p.y - sz * 0.75, w, sz * 1.5, sz * 0.5) : ctx.rect(p.x - w / 2, p.y - sz * 0.75, w, sz * 1.5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.fillText(txt, p.x, p.y + 1);
+    ctx.font = '800 ' + sz + 'px -apple-system, BlinkMacSystemFont, system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(txt).width + 12;
+    ctx.fillStyle = isHuman(e) ? e.kit.shirt : 'rgba(10,16,28,.72)';
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(p.x - w / 2, p.y - sz * 0.75, w, sz * 1.5, sz * 0.75) : ctx.rect(p.x - w / 2, p.y - sz * 0.75, w, sz * 1.5); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.3)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fillText(txt, p.x, p.y + 0.5);
     ctx.textBaseline = 'alphabetic';
 }
 
-function drawVignette() {
-    const Wd = innerWidth, H = innerHeight;
-    const g = ctx.createRadialGradient(Wd / 2, H * 0.6, Math.min(Wd, H) * 0.35, Wd / 2, H * 0.6, Math.max(Wd, H) * 0.8);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.45)');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, Wd, H);
-}
-
-function render() {
-    updateFx();
+function render(dtReal = 0.016) {
+    updateFx(dtReal);
+    ctx.save();
+    if (FX.shakeX || FX.shakeY) ctx.translate(FX.shakeX, FX.shakeY);
     drawCourt();
     drawMarks();
     const items = [];
@@ -1241,7 +3056,7 @@ function render() {
     items.sort((a, b) => (a.y - b.y) || (a.isNet ? -1 : 1));
     items.forEach(i => i.draw());
     drawSparks();
-    drawVignette();
+    ctx.restore();
 }
 
 // ---------- Input ----------
@@ -1257,6 +3072,7 @@ function hitKeys(code, fn) {
 addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash', 'Period', 'Quote'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
+    SFX.init();
     game.keys.add(e.code);
     if (!game.paused) hitKeys(e.code, startCharge);
     if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
@@ -1274,6 +3090,7 @@ addEventListener('blur', () => { game.keys.clear(); game.ents.forEach(x => x.cha
 if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.body.classList.add('touch');
 let stickId = null, stickO = null;
 canvas.addEventListener('touchstart', e => {
+    SFX.init();
     for (const t of e.changedTouches) {
         if (t.clientX < innerWidth / 2 && stickId === null) {
             stickId = t.identifier; stickO = { x: t.clientX, y: t.clientY };
@@ -1302,30 +3119,43 @@ function endStick(e) {
 canvas.addEventListener('touchend', endStick); canvas.addEventListener('touchcancel', endStick);
 for (const [id, type] of [['btnTop', 'top'], ['btnFlat', 'flat']]) {
     const el = $(id);
-    el.addEventListener('touchstart', e => { e.preventDefault(); startCharge(game.player, type); }, { passive: false });
+    el.addEventListener('touchstart', e => { e.preventDefault(); SFX.init(); startCharge(game.player, type); }, { passive: false });
     el.addEventListener('touchend', e => { e.preventDefault(); releaseCharge(game.player, type); }, { passive: false });
-    el.addEventListener('mousedown', () => startCharge(game.player, type));
+    el.addEventListener('mousedown', () => { SFX.init(); startCharge(game.player, type); });
     el.addEventListener('mouseup', () => releaseCharge(game.player, type));
 }
 
-// ---------- Panel ----------
+// ---------- Panel & Theme ----------
 function buildSliders() {
     const box = $('sliders'); box.innerHTML = '';
     for (const [key, label, min, max, step, unit] of SLIDERS) {
         const l = document.createElement('label');
-        const span = document.createElement('span');
+        const row = document.createElement('div'); row.className = 'slRow';
+        const nm = document.createElement('span');
+        const val = document.createElement('span'); val.className = 'slVal';
         const inp = document.createElement('input');
         inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = P[key];
-        const show = () => { span.textContent = t(label) + (LANG === 'en' ? ': ' : '：') + P[key] + (unit ? ' ' + unit : ''); };
+        const show = () => { nm.textContent = t(label); val.textContent = P[key] + (unit ? ' ' + unit : ''); };
         inp.addEventListener('input', () => { P[key] = parseFloat(inp.value); show(); });
-        show(); l.appendChild(span); l.appendChild(inp); box.appendChild(l);
+        show(); row.appendChild(nm); row.appendChild(val); l.appendChild(row); l.appendChild(inp); box.appendChild(l);
     }
 }
 buildSliders();
-$('panelTitle').onclick = () => $('panel').classList.toggle('collapsed');
+$('panelTitle').onclick = () => { $('panel').classList.toggle('collapsed'); SFX.ui(); };
+function setTheme(id, silent) {
+    if (!THEMES[id]) return;
+    COURT_THEME = id;
+    try { localStorage.setItem('tennisTheme', id); } catch (err) { /* ignore */ }
+    FX.sceneKey = '';
+    document.querySelectorAll('[data-theme]').forEach(b => b.classList.toggle('on', b.dataset.theme === id));
+    updateThemeBtn();
+    updateHud(true);
+    if (!silent) SFX.ui();
+}
 function setMode(m, p2Role) {
     if (p2Role) game.p2Role = p2Role;
     game.mode = m; game.ball = null; game.shot = null; game.nextFeedAt = game.t + 0.8; game.serveSide = 1; game.serveIdx = 1;
+    FX.lastKmh = 0; FX.rings = []; FX.sparks = []; FX.dust = []; FX.netWave = null;
     buildEnts(m);
     document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     document.querySelectorAll('[data-p2]').forEach(b => b.classList.toggle('on', b.dataset.p2 === game.p2Role));
@@ -1338,14 +3168,20 @@ function updateHelp() {
     $('help1').style.display = two ? 'none' : '';
     $('help2').style.display = two ? '' : 'none';
 }
-document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
-document.querySelectorAll('[data-p2]').forEach(b => b.onclick = () => setMode('doubles', b.dataset.p2));
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { setMode(b.dataset.mode); SFX.ui(); });
+document.querySelectorAll('[data-p2]').forEach(b => b.onclick = () => { setMode('doubles', b.dataset.p2); SFX.ui(); });
+document.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => setTheme(b.dataset.theme));
+$('btnTheme').onclick = () => {
+    const next = THEME_ORDER[(THEME_ORDER.indexOf(COURT_THEME) + 1) % THEME_ORDER.length];
+    setTheme(next);
+};
+$('btnMute').onclick = () => { SFX.setMuted(!SFX.muted); if (!SFX.muted) SFX.ui(); };
 $('optPredict').onchange = e => OPT.predict = e.target.checked;
 $('optZone').onchange = e => OPT.zone = e.target.checked;
 $('optSlow').onchange = e => OPT.slow = e.target.checked;
 $('optBot').onchange = e => OPT.bot = e.target.checked;
-$('btnReset').onclick = resetStats;
-$('btnDefaults').onclick = () => { Object.assign(P, DEFAULTS); buildSliders(); };
+$('btnReset').onclick = () => { resetStats(); SFX.ui(); };
+$('btnDefaults').onclick = () => { Object.assign(P, DEFAULTS); buildSliders(); SFX.ui(); };
 // keep keyboard focus off the panel controls so Space / J still swing
 document.querySelectorAll('#panel button, #panel input').forEach(el => el.addEventListener('mouseup', () => el.blur()));
 $('panel').addEventListener('change', () => document.activeElement && document.activeElement.blur());
@@ -1356,6 +3192,7 @@ function setPaused(p) {
     game.paused = p;
     if (p) { game.ents.forEach(x => x.charge = null); game.keys.clear(); }
     else game.started = true;
+    document.body.classList.toggle('state-title', p && !game.started);
     $('btnPause').textContent = t(p ? (game.started ? '▶ 继续' : '▶ 开始') : '⏸ 暂停');
     $('overlay').classList.toggle('hidden', !p);
     $('ovTitle').textContent = t(game.started ? '已暂停' : '网球手感原型');
@@ -1364,14 +3201,15 @@ function setPaused(p) {
 }
 function togglePause() { if (game.started || game.paused) setPaused(!game.paused); }
 function restart() { setMode(game.mode); game.started = false; setPaused(false); }
-$('btnStart').onclick = () => setPaused(false);
-$('btnPause').onclick = togglePause;
-$('btnRestart').onclick = restart;
+$('btnStart').onclick = () => { SFX.init(); SFX.ui(); setPaused(false); };
+$('btnPause').onclick = () => { SFX.init(); togglePause(); };
+$('btnRestart').onclick = () => { SFX.init(); SFX.ui(); restart(); };
 // don't let these buttons keep focus, or Space would "click" them instead of swinging
 document.querySelectorAll('#ctrl button, #overlay button, #panel button').forEach(el => el.addEventListener('click', () => el.blur()));
 setMode('machine');
+setTheme(COURT_THEME, true);
 setPaused(true);
-$('btnLang').onclick = () => setLang(LANG === 'en' ? 'zh' : 'en');
+$('btnLang').onclick = () => { setLang(LANG === 'en' ? 'zh' : 'en'); SFX.ui(); };
 $('btnLang').addEventListener('click', () => $('btnLang').blur());
 applyLang();
 
@@ -1382,7 +3220,7 @@ function frame(now) {
     if (!AT.turbo) {
         const c0 = performance.now();
         update(dt);
-        render();
+        render(Math.min(dt, 0.05));
         updateHud();
         AT.onFrame(now, performance.now() - c0);
     }
@@ -1411,7 +3249,7 @@ const pct = v => (v === null || v === undefined || isNaN(v)) ? '–' : (100 * v)
 const quant = (arr, q) => { if (!arr.length) return NaN; const s = arr.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; };
 const mean = arr => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : NaN;
 
-const AT = { running: false, turbo: false, c: newCounters(), frames: null, longTasks: 0, errors: [], report: null,
+var AT = { running: false, turbo: false, c: newCounters(), frames: null, longTasks: 0, errors: [], report: null,
     onFrame(now, cost) { if (this.frames) this.frames.push([now, cost]); } };
 window.addEventListener('error', ev => AT.errors.push(String(ev.message || ev)));
 window.addEventListener('unhandledrejection', ev => AT.errors.push('Unhandled rejection: ' + String(ev.reason)));
@@ -1675,7 +3513,7 @@ $('atClose').onclick = () => { if (!AT.running) $('atPanel').className = 'hidden
 })();
 
 // Exposed for debugging / automated checks
-window.__tennis = { game, P, OPT, setMode, update, setPaused, restart, setLang, t, AT, HITLOG };
+window.__tennis = { game, P, OPT, setMode, setTheme, update, setPaused, restart, setLang, t, AT, HITLOG, SFX };
 </script>
 </body>
 </html>
